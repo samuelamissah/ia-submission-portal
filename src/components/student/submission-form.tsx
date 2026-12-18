@@ -2,7 +2,7 @@
 
 import { useRef, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Input, Label, FieldError, FieldHint } from "@/components/ui/input";
+import { Input, Label, FieldError, FieldHint, RequiredMark } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
 import {
   ALLOWED_EXTENSIONS,
@@ -215,6 +215,9 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-8">
+      <p className="text-[13px] text-ink-600">
+        All fields are required <RequiredMark />
+      </p>
       {generalError && (
         <Alert variant="error" title="Your submission was not completed">
           {generalError}
@@ -244,12 +247,13 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
       <fieldset className="space-y-4">
         <legend className="mb-3 text-base font-bold text-ink-900">Your details</legend>
         <div>
-          <Label htmlFor="fullName">Full name</Label>
+          <Label htmlFor="fullName" required>Full name</Label>
           <Input
             id="fullName"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             autoComplete="name"
+            required
             aria-invalid={Boolean(errors.fullName)}
             disabled={busy}
           />
@@ -257,12 +261,13 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="studentId">Student ID</Label>
+            <Label htmlFor="studentId" required>Student ID</Label>
             <Input
               id="studentId"
               value={studentId}
               onChange={(e) => setStudentId(e.target.value)}
               autoComplete="off"
+              required
               aria-invalid={Boolean(errors.studentId)}
               disabled={busy}
             />
@@ -270,7 +275,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
             <FieldError>{errors.studentId}</FieldError>
           </div>
           <div>
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" required>Email</Label>
             <Input
               id="email"
               type="email"
@@ -278,6 +283,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               inputMode="email"
+              required
               aria-invalid={Boolean(errors.email)}
               disabled={busy}
             />
@@ -288,7 +294,9 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-3 text-base font-bold text-ink-900">Document</legend>
+        <legend className="mb-3 text-base font-bold text-ink-900">
+          Document <RequiredMark />
+        </legend>
         <label
           onDragOver={(e) => {
             e.preventDefault();
@@ -312,6 +320,8 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
             accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
             disabled={busy}
+            required
+            aria-invalid={Boolean(errors.document)}
           />
           {file ? (
             <span className="flex items-center justify-between gap-3 text-left">
@@ -388,8 +398,10 @@ function Choice({
 }) {
   return (
     <fieldset>
-      <legend className="mb-3 text-base font-bold text-ink-900">{legend}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <legend className="mb-3 text-base font-bold text-ink-900">
+        {legend} <RequiredMark />
+      </legend>
+      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-required="true">
         {options.map((o) => (
           <label
             key={o.value}
@@ -408,6 +420,7 @@ function Choice({
               checked={value === o.value}
               onChange={() => onChange(o.value)}
               disabled={disabled}
+              required
               className="h-4 w-4 accent-navy-800"
             />
             {o.label}

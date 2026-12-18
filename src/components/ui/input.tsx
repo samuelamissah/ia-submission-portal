@@ -50,12 +50,26 @@ export const Select = React.forwardRef<
 ));
 Select.displayName = "Select";
 
-export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
+/** Red asterisk marking a required field (hidden from screen readers, which get aria-required). */
+export function RequiredMark() {
   return (
-    <label
-      className={cn("mb-1 block text-sm font-semibold text-ink-900", className)}
-      {...props}
-    />
+    <span className="ml-0.5 text-red-700" aria-hidden>
+      *
+    </span>
+  );
+}
+
+export function Label({
+  className,
+  required,
+  children,
+  ...props
+}: React.LabelHTMLAttributes<HTMLLabelElement> & { required?: boolean }) {
+  return (
+    <label className={cn("mb-1 block text-sm font-semibold text-ink-900", className)} {...props}>
+      {children}
+      {required && <RequiredMark />}
+    </label>
   );
 }
 

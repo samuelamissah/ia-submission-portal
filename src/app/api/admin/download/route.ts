@@ -9,6 +9,8 @@ import { parseDownloadScope } from "@/lib/download-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Zipping many documents can take a while; allow up to 60 s on Vercel.
+export const maxDuration = 60;
 
 /**
  * Authorised ZIP download of submissions (see parseDownloadScope for the
