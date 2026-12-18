@@ -1,16 +1,16 @@
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Variant = "info" | "success" | "warning" | "error";
 
-const config: Record<Variant, { icon: React.ElementType; wrap: string }> = {
-  info: { icon: Info, wrap: "bg-navy-50 border-navy-200 text-navy-800" },
-  success: { icon: CheckCircle2, wrap: "bg-emerald-50 border-emerald-200 text-emerald-800" },
-  warning: { icon: AlertTriangle, wrap: "bg-amber-50 border-amber-200 text-amber-800" },
-  error: { icon: XCircle, wrap: "bg-red-50 border-red-200 text-red-800" },
+const styles: Record<Variant, string> = {
+  info: "border-navy-400 bg-navy-50 text-navy-900",
+  success: "border-emerald-600 bg-emerald-50 text-emerald-900",
+  warning: "border-amber-500 bg-amber-50 text-amber-900",
+  error: "border-red-600 bg-red-50 text-red-900",
 };
 
+/** Plain notice with a coloured left rule — no icon chrome. */
 export function Alert({
   variant = "info",
   title,
@@ -22,14 +22,13 @@ export function Alert({
   children?: React.ReactNode;
   className?: string;
 }) {
-  const { icon: Icon, wrap } = config[variant];
   return (
-    <div className={cn("flex gap-3 rounded-lg border p-4 text-sm", wrap, className)} role="alert">
-      <Icon className="mt-0.5 h-4.5 w-4.5 shrink-0" size={18} />
-      <div className="space-y-1">
-        {title && <p className="font-semibold">{title}</p>}
-        {children && <div className="leading-relaxed opacity-90">{children}</div>}
-      </div>
+    <div
+      className={cn("rounded-r-md border-l-[3px] px-4 py-3 text-sm", styles[variant], className)}
+      role={variant === "error" || variant === "warning" ? "alert" : "status"}
+    >
+      {title && <p className="font-semibold">{title}</p>}
+      {children && <div className={cn("leading-relaxed", title && "mt-0.5")}>{children}</div>}
     </div>
   );
 }

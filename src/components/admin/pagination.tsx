@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Pagination({
@@ -24,41 +23,42 @@ export function Pagination({
     return `${basePath}?${search.toString()}`;
   };
 
-  const pages = pageWindow(page, totalPages);
-
   return (
     <nav className="mt-4 flex items-center justify-between gap-2" aria-label="Pagination">
-      <p className="text-sm text-navy-500">
-        Page <span className="font-medium text-navy-800">{page}</span> of {totalPages}
-      </p>
+      <PagerLink href={href(page - 1)} disabled={page <= 1}>
+        ← Previous
+      </PagerLink>
+
       <div className="flex items-center gap-1">
-        <PagerLink href={href(Math.max(1, page - 1))} disabled={page <= 1}>
-          <ChevronLeft size={15} /> Prev
-        </PagerLink>
-        {pages.map((p, i) =>
-          p === "…" ? (
-            <span key={`gap-${i}`} className="px-2 text-sm text-navy-400">
-              …
-            </span>
-          ) : (
-            <Link
-              key={p}
-              href={href(p)}
-              className={cn(
-                "inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-medium transition-colors",
-                p === page
-                  ? "bg-navy-900 text-white"
-                  : "border border-navy-200 text-navy-700 hover:bg-navy-50",
-              )}
-            >
-              {p}
-            </Link>
-          ),
-        )}
-        <PagerLink href={href(Math.min(totalPages, page + 1))} disabled={page >= totalPages}>
-          Next <ChevronRight size={15} />
-        </PagerLink>
+        <span className="text-sm text-ink-600 sm:hidden">
+          {page} / {totalPages}
+        </span>
+        <div className="hidden items-center gap-1 sm:flex">
+          {pageWindow(page, totalPages).map((p, i) =>
+            p === "…" ? (
+              <span key={`gap-${i}`} className="px-1.5 text-sm text-ink-400">
+                …
+              </span>
+            ) : (
+              <Link
+                key={p}
+                href={href(p)}
+                aria-current={p === page ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm tabular-nums",
+                  p === page ? "bg-navy-900 text-white" : "text-ink-700 hover:bg-ink-100",
+                )}
+              >
+                {p}
+              </Link>
+            ),
+          )}
+        </div>
       </div>
+
+      <PagerLink href={href(page + 1)} disabled={page >= totalPages}>
+        Next →
+      </PagerLink>
     </nav>
   );
 }
@@ -72,18 +72,10 @@ function PagerLink({
   disabled: boolean;
   children: React.ReactNode;
 }) {
-  if (disabled) {
-    return (
-      <span className="inline-flex h-9 items-center gap-1 rounded-lg border border-navy-100 px-3 text-sm font-medium text-navy-300">
-        {children}
-      </span>
-    );
-  }
+  const cls = "inline-flex h-8 items-center rounded-md px-2.5 text-sm";
+  if (disabled) return <span className={cn(cls, "text-ink-300")}>{children}</span>;
   return (
-    <Link
-      href={href}
-      className="inline-flex h-9 items-center gap-1 rounded-lg border border-navy-200 px-3 text-sm font-medium text-navy-700 transition-colors hover:bg-navy-50"
-    >
+    <Link href={href} className={cn(cls, "text-ink-700 hover:bg-ink-100")}>
       {children}
     </Link>
   );
@@ -91,14 +83,13 @@ function PagerLink({
 
 function pageWindow(page: number, total: number): (number | "…")[] {
   const out: (number | "…")[] = [];
-  const add = (n: number | "…") => out.push(n);
   const push = (n: number) => {
-    if (!out.includes(n)) add(n);
+    if (!out.includes(n)) out.push(n);
   };
   push(1);
-  if (page > 3) add("…");
+  if (page > 3) out.push("…");
   for (let i = Math.max(2, page - 1); i <= Math.min(total - 1, page + 1); i++) push(i);
-  if (page < total - 2) add("…");
+  if (page < total - 2) out.push("…");
   if (total > 1) push(total);
   return out;
 }

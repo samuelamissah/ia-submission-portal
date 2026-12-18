@@ -1,17 +1,6 @@
 "use client";
 
 import { useRef, useState, type DragEvent } from "react";
-import {
-  CheckCircle2,
-  ClipboardCheck,
-  CloudUpload,
-  FileText,
-  Loader2,
-  Mail,
-  RotateCcw,
-  ShieldCheck,
-  X,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError, FieldHint } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
@@ -227,288 +216,231 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-8">
       {generalError && (
-        <Alert variant="error" title="We couldn’t complete your submission">
+        <Alert variant="error" title="Your submission was not completed">
           {generalError}
         </Alert>
       )}
 
-      {/* 1. Course ------------------------------------------------------------ */}
-      <section>
-        <SectionHeading step="1" title="Select your course" />
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {COURSES.map((c) => {
-            const selected = course === c.value;
-            return (
-              <button
-                type="button"
-                key={c.value}
-                onClick={() => setCourse(c.value)}
-                aria-pressed={selected}
-                className={cn(
-                  "rounded-xl border p-4 text-left transition-all duration-200",
-                  selected
-                    ? "border-navy-900 bg-navy-50 ring-1 ring-navy-900"
-                    : "border-navy-200 bg-white hover:border-navy-300",
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="rounded-md bg-navy-900 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-gold-400">
-                    {c.short}
-                  </span>
-                  <span
-                    className={cn(
-                      "flex h-5 w-5 items-center justify-center rounded-full border",
-                      selected ? "border-navy-900 bg-navy-900 text-white" : "border-navy-300",
-                    )}
-                  >
-                    {selected && <CheckCircle2 size={13} />}
-                  </span>
-                </div>
-                <p className="mt-2.5 font-medium text-navy-900">{c.value}</p>
-              </button>
-            );
-          })}
-        </div>
-        <FieldError>{errors.course}</FieldError>
-      </section>
+      <Choice
+        legend="Course"
+        name="course"
+        value={course}
+        onChange={setCourse}
+        disabled={busy}
+        error={errors.course}
+        options={COURSES.map((c) => ({ value: c.value, label: c.value }))}
+      />
 
-      {/* 2. Student category -------------------------------------------------- */}
-      <section>
-        <SectionHeading step="2" title="Student category" />
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {STUDENT_CATEGORIES.map((c) => {
-            const selected = studentCategory === c.value;
-            return (
-              <button
-                type="button"
-                key={c.value}
-                onClick={() => setStudentCategory(c.value)}
-                aria-pressed={selected}
-                className={cn(
-                  "rounded-xl border p-4 text-left transition-all duration-200",
-                  selected
-                    ? "border-navy-900 bg-navy-50 ring-1 ring-navy-900"
-                    : "border-navy-200 bg-white hover:border-navy-300",
-                )}
-              >
-                <p className="font-medium text-navy-900">{c.label}</p>
-                <p className="mt-1 text-xs text-navy-500">{c.description}</p>
-              </button>
-            );
-          })}
-        </div>
-        <FieldError>{errors.studentCategory}</FieldError>
-      </section>
+      <Choice
+        legend="Student category"
+        name="studentCategory"
+        value={studentCategory}
+        onChange={setStudentCategory}
+        disabled={busy}
+        error={errors.studentCategory}
+        options={STUDENT_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
+      />
 
-      {/* 3. Details ----------------------------------------------------------- */}
-      <section>
-        <SectionHeading step="3" title="Your details" />
-        <div className="mt-4 grid gap-5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <Label htmlFor="fullName">Full name</Label>
-            <Input
-              id="fullName"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Amina Yusuf Bello"
-              autoComplete="name"
-              aria-invalid={Boolean(errors.fullName)}
-              disabled={busy}
-            />
-            <FieldError>{errors.fullName}</FieldError>
-          </div>
+      <fieldset className="space-y-4">
+        <legend className="mb-3 text-[15px] font-semibold text-ink-900">Your details</legend>
+        <div>
+          <Label htmlFor="fullName">Full name</Label>
+          <Input
+            id="fullName"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            autoComplete="name"
+            aria-invalid={Boolean(errors.fullName)}
+            disabled={busy}
+          />
+          <FieldError>{errors.fullName}</FieldError>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="studentId">Student ID</Label>
             <Input
               id="studentId"
               value={studentId}
               onChange={(e) => setStudentId(e.target.value)}
-              placeholder="e.g. LAW/2024/0193"
               autoComplete="off"
               aria-invalid={Boolean(errors.studentId)}
               disabled={busy}
             />
-            <FieldHint>Enter your own student ID exactly as issued by the faculty.</FieldHint>
+            <FieldHint>Exactly as on your student card.</FieldHint>
             <FieldError>{errors.studentId}</FieldError>
           </div>
           <div>
-            <Label htmlFor="email">Email address</Label>
+            <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@university.edu"
               autoComplete="email"
               inputMode="email"
               aria-invalid={Boolean(errors.email)}
               disabled={busy}
             />
-            <FieldHint>Your confirmation will be sent to this address.</FieldHint>
+            <FieldHint>Your reference will be sent here.</FieldHint>
             <FieldError>{errors.email}</FieldError>
           </div>
         </div>
-      </section>
+      </fieldset>
 
-      {/* 4. Document ---------------------------------------------------------- */}
-      <section>
-        <SectionHeading step="4" title="Upload your IA document" />
-        <div className="mt-4">
-          <label
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={onDrop}
-            className={cn(
-              "flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors",
-              dragging
-                ? "border-gold-400 bg-gold-50"
-                : errors.document
-                  ? "border-red-300 bg-red-50/40"
-                  : "border-navy-200 bg-cream-50 hover:border-navy-300",
-            )}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              className="sr-only"
-              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
-              disabled={busy}
-            />
-            {file ? (
-              <div className="flex w-full max-w-md items-center gap-3 rounded-lg border border-navy-100 bg-white px-4 py-3 text-left">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-gold-400">
-                  <FileText size={18} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-navy-900">{file.name}</p>
-                  <p className="text-xs text-navy-400">{formatBytes(file.size)}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    pickFile(null);
-                    if (fileInputRef.current) fileInputRef.current.value = "";
-                  }}
-                  className="rounded-md p-1.5 text-navy-400 transition-colors hover:bg-navy-50 hover:text-red-600"
-                  aria-label="Remove file"
-                  disabled={busy}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ) : (
-              <>
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-navy-900 text-gold-400">
-                  <CloudUpload size={22} />
-                </span>
-                <p className="mt-4 text-sm font-medium text-navy-900">
-                  Drag &amp; drop your document here, or{" "}
-                  <span className="text-gold-600 underline">browse</span>
-                </p>
-                <p className="mt-1 text-xs text-navy-400">
-                  PDF, DOC or DOCX · up to {maxUploadMb} MB · one document per submission
-                </p>
-              </>
-            )}
-          </label>
-          <FieldError>{errors.document}</FieldError>
-        </div>
-      </section>
-
-      {/* Upload progress ------------------------------------------------------ */}
-      {busy && (
-        <div className="rounded-xl border border-navy-100 bg-white p-5">
-          <div className="flex items-center justify-between text-sm">
-            <span className="flex items-center gap-2 font-medium text-navy-800">
-              <Loader2 className="animate-spin" size={16} />
-              {statusText || "Working…"}
+      <fieldset>
+        <legend className="mb-3 text-[15px] font-semibold text-ink-900">Document</legend>
+        <label
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={cn(
+            "block cursor-pointer rounded-md border border-dashed px-4 py-6 text-center transition-colors sm:py-8",
+            dragging
+              ? "border-navy-500 bg-navy-50"
+              : errors.document
+                ? "border-red-400 bg-red-50/50"
+                : "border-ink-300 bg-ink-50 hover:border-ink-400",
+          )}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="sr-only"
+            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+            disabled={busy}
+          />
+          {file ? (
+            <span className="flex items-center justify-between gap-3 text-left">
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-ink-900">{file.name}</span>
+                <span className="block text-[13px] text-ink-500">{formatBytes(file.size)}</span>
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  pickFile(null);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+                className="shrink-0 rounded-md px-2 py-1 text-sm text-ink-600 hover:bg-ink-200 hover:text-ink-900"
+                disabled={busy}
+              >
+                Remove
+              </button>
             </span>
-            <span className="tabular-nums text-navy-500">{progress}%</span>
+          ) : (
+            <span className="text-sm text-ink-700">
+              <span className="font-medium text-navy-800 underline underline-offset-2">Choose a file</span>{" "}
+              <span className="hidden sm:inline">or drag it here</span>
+              <span className="mt-1 block text-[13px] text-ink-500">
+                PDF, DOC or DOCX · max {maxUploadMb} MB
+              </span>
+            </span>
+          )}
+        </label>
+        <FieldError>{errors.document}</FieldError>
+      </fieldset>
+
+      {busy && (
+        <div aria-live="polite">
+          <div className="flex items-center justify-between text-sm text-ink-700">
+            <span>{statusText || "Working…"}</span>
+            <span className="tabular-nums text-ink-500">{progress}%</span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-navy-100">
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink-200">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-navy-900 to-gold-500 transition-[width] duration-300"
-              style={{ width: `${Math.max(6, progress)}%` }}
+              className="h-full bg-navy-800 transition-[width] duration-300"
+              style={{ width: `${Math.max(4, progress)}%` }}
             />
           </div>
         </div>
       )}
 
-      {/* Submit --------------------------------------------------------------- */}
-      <div className="flex flex-col gap-3 border-t border-navy-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-center gap-2 text-xs text-navy-400">
-          <ShieldCheck size={15} className="text-gold-500" />
-          Your document is stored privately and only accessible to authorised staff.
-        </p>
-        <Button type="submit" size="lg" disabled={busy} className="sm:w-auto w-full">
-          {busy ? (
-            <>
-              <Loader2 className="animate-spin" size={18} />
-              Submitting…
-            </>
-          ) : (
-            <>
-              <ClipboardCheck size={18} />
-              Submit IA
-            </>
-          )}
+      <div className="border-t border-ink-200 pt-6">
+        <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
+          {busy ? "Submitting…" : "Submit"}
         </Button>
       </div>
     </form>
   );
 }
 
-function SectionHeading({ step, title }: { step: string; title: string }) {
+function Choice({
+  legend,
+  name,
+  value,
+  onChange,
+  options,
+  disabled,
+  error,
+}: {
+  legend: string;
+  name: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  error?: string;
+}) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-navy-900 text-xs font-semibold text-gold-400">
-        {step}
-      </span>
-      <h2 className="font-serif text-lg font-semibold text-navy-900">{title}</h2>
-    </div>
+    <fieldset>
+      <legend className="mb-3 text-[15px] font-semibold text-ink-900">{legend}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className={cn(
+              "flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 text-sm transition-colors",
+              value === o.value
+                ? "border-navy-700 bg-navy-50 text-ink-900"
+                : "border-ink-300 text-ink-800 hover:border-ink-400",
+              disabled && "cursor-not-allowed opacity-60",
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              checked={value === o.value}
+              onChange={() => onChange(o.value)}
+              disabled={disabled}
+              className="h-4 w-4 accent-navy-800"
+            />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      <FieldError>{error}</FieldError>
+    </fieldset>
   );
 }
 
 function SuccessScreen({ info, onReset }: { info: SuccessInfo; onReset: () => void }) {
   return (
-    <div className="animate-fade-up">
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white">
-          <CheckCircle2 size={28} />
-        </span>
-        <h2 className="mt-4 font-serif text-2xl font-semibold text-navy-900">
-          Submission recorded
-        </h2>
-        <p className="mt-2 text-sm text-navy-600">
-          {info.studentName}, your IA document has been received.
-        </p>
-      </div>
+    <div>
+      <h2 className="font-serif text-2xl text-ink-900">Submission received</h2>
+      <p className="mt-2 text-[15px] text-ink-600">
+        Thank you, {info.studentName}. Keep this reference for your records.
+      </p>
 
-      <div className="mt-6 rounded-xl border border-gold-200 bg-gold-50 p-6 text-center">
-        <p className="text-xs font-semibold uppercase tracking-widest text-gold-700">
-          Your submission reference
-        </p>
-        <p className="mt-2 font-mono text-3xl font-bold tracking-wider text-navy-900">
+      <div className="mt-6 rounded-md border border-ink-200 bg-ink-50 px-5 py-4">
+        <p className="text-[13px] text-ink-500">Your reference</p>
+        <p className="mt-1 select-all font-mono text-2xl font-semibold tracking-wide text-ink-900 sm:text-3xl">
           {info.reference}
         </p>
-        <p className="mt-2 text-xs text-gold-800">
-          Quote this reference when contacting the Assignments Office.
-        </p>
       </div>
 
-      <dl className="mt-6 divide-y divide-navy-100 overflow-hidden rounded-xl border border-navy-100 bg-white">
-        <DetailRow label="Full name" value={info.studentName} />
+      <dl className="mt-6 divide-y divide-ink-100 border-y border-ink-200 text-sm">
         <DetailRow label="Student ID" value={info.studentId} />
         <DetailRow label="Email" value={info.studentEmail} />
         <DetailRow label="Course" value={info.course} />
         <DetailRow
-          label="Student category"
-          value={info.studentCategory === "PfD" ? "Post First Degree (PfD)" : "Regular Student"}
+          label="Category"
+          value={info.studentCategory === "PfD" ? "Post First Degree (PfD)" : "Regular"}
         />
         <DetailRow label="Document" value={info.originalFilename} />
         <DetailRow label="Received" value={new Date(info.createdAt).toUTCString()} />
@@ -516,35 +448,27 @@ function SuccessScreen({ info, onReset }: { info: SuccessInfo; onReset: () => vo
 
       <div className="mt-6">
         {info.emailStatus === "sent" ? (
-          <Alert variant="success" title="Confirmation email sent">
-            <span className="flex items-center gap-1.5">
-              <Mail size={14} /> A confirmation has been sent to {info.studentEmail}.
-            </span>
-          </Alert>
+          <Alert variant="success">A confirmation has been emailed to {info.studentEmail}.</Alert>
         ) : (
-          <Alert variant="warning" title="Confirmation email pending">
-            Your submission was saved successfully, but the confirmation email could not be sent
-            automatically. The administrator has been notified and can resend it. Your reference is{" "}
-            <strong>{info.reference}</strong>.
+          <Alert variant="warning">
+            Your submission is saved, but we could not send the confirmation email yet. Staff can
+            see this and will resend it. Your reference is <strong>{info.reference}</strong>.
           </Alert>
         )}
       </div>
 
-      <div className="mt-6 flex justify-center">
-        <Button type="button" variant="outline" onClick={onReset}>
-          <RotateCcw size={16} />
-          Make another submission
-        </Button>
-      </div>
+      <Button type="button" variant="outline" onClick={onReset} className="mt-6">
+        Submit for another course
+      </Button>
     </div>
   );
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-      <dt className="text-sm text-navy-500">{label}</dt>
-      <dd className="text-sm font-medium text-navy-900 sm:text-right">{value}</dd>
+    <div className="grid gap-0.5 py-2.5 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-4">
+      <dt className="text-ink-500">{label}</dt>
+      <dd className="break-words text-ink-900">{value}</dd>
     </div>
   );
 }

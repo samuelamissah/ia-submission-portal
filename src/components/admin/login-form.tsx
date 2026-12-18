@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
@@ -42,61 +41,38 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-4">
       {error && <Alert variant="error">{error}</Alert>}
 
       <div>
         <Label htmlFor="email">Email address</Label>
-        <div className="relative">
-          <Mail
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy-300"
-          />
-          <Input
-            id="email"
-            type="email"
-            className="pl-9"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="teacher@university.edu"
-            autoComplete="email"
-            required
-            disabled={loading}
-          />
-        </div>
+        <Input
+          id="email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@ug.edu.gh"
+          autoComplete="email"
+          required
+          disabled={loading}
+        />
       </div>
 
       <div>
         <Label htmlFor="password">Password</Label>
-        <div className="relative">
-          <KeyRound
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy-300"
-          />
-          <Input
-            id="password"
-            type="password"
-            className="pl-9"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            autoComplete="current-password"
-            required
-            disabled={loading}
-          />
-        </div>
+        <Input
+          id="password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          required
+          disabled={loading}
+        />
       </div>
 
       <Button type="submit" size="lg" className="w-full" disabled={loading}>
-        {loading ? (
-          <>
-            <Loader2 className="animate-spin" size={18} /> Signing in…
-          </>
-        ) : (
-          <>
-            <ShieldCheck size={18} /> Sign in
-          </>
-        )}
+        {loading ? "Signing in…" : "Sign in"}
       </Button>
     </form>
   );

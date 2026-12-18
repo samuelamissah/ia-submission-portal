@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { LoginForm } from "@/components/admin/login-form";
 import { Alert } from "@/components/ui/alert";
-import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentAdmin } from "@/lib/auth";
 import { isServerConfigured } from "@/lib/env";
 
@@ -18,41 +16,24 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-navy-900 px-4 py-12">
-      <div className="relative w-full max-w-md">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-gold-400">
-            <ShieldCheck size={24} />
-          </span>
-          <h1 className="mt-4 font-serif text-2xl font-semibold text-white">
-            Staff administration
-          </h1>
-          <p className="mt-1.5 text-sm text-navy-300">
-            Sign in to manage IA submissions and documents.
-          </p>
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <p className="font-serif text-xl text-ink-900">IA Submissions</p>
+        <h1 className="mt-1 text-sm text-ink-500">Staff sign in · Faculty of Law</h1>
+
+        <div className="mt-6 rounded-lg border border-ink-200 bg-white p-6">
+          {configured ? (
+            <LoginForm />
+          ) : (
+            <Alert variant="warning" title="Not configured">
+              Set the Supabase and SMTP environment variables, then restart the app.
+            </Alert>
+          )}
         </div>
 
-        <Card className="animate-fade-up border-0 shadow-[var(--shadow-lift)]">
-          <CardContent className="pt-7">
-            {configured ? (
-              <LoginForm />
-            ) : (
-              <Alert variant="warning" title="Environment not configured">
-                Set the Supabase and SMTP environment variables before signing in. See the README for
-                details.
-              </Alert>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="mt-6 text-center">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-navy-300 transition-colors hover:text-white"
-          >
-            <ArrowLeft size={14} /> Back to student portal
-          </Link>
-        </div>
+        <Link href="/" className="mt-6 inline-block text-sm text-ink-500 hover:text-ink-900">
+          ← Student portal
+        </Link>
       </div>
     </div>
   );

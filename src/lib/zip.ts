@@ -18,7 +18,7 @@ export function zipEntryName(submission: Submission): string {
   return `${ROOT}/${course}/${categorySlug}/${filename}`;
 }
 
-function manifestCsv(rows: Submission[]): string {
+export function manifestCsv(rows: Submission[]): string {
   const header = [
     "Reference",
     "Student Name",

@@ -1,7 +1,6 @@
-import { MailCheck, MailX, SlidersHorizontal } from "lucide-react";
 import { PageHeader } from "@/components/admin/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { getSettings } from "@/lib/settings";
 import { verifySmtp } from "@/lib/email";
 import { SettingsForm } from "./settings-form";
@@ -13,29 +12,12 @@ export default async function SettingsPage() {
   const [settings, smtp] = await Promise.all([getSettings(), verifySmtp()]);
 
   return (
-    <div className="animate-fade-in max-w-3xl">
-      <PageHeader
-        title="Settings"
-        description="Control whether submissions are open and tune portal limits."
-      />
-
-      <div className="mb-6">
-        {settings.submissionsOpen ? (
-          <Alert variant="success" title="Submissions are open">
-            Students can submit IA documents right now.
-          </Alert>
-        ) : (
-          <Alert variant="warning" title="Submissions are closed">
-            The public submission portal is disabled. Re-enable it below to accept new documents.
-          </Alert>
-        )}
-      </div>
+    <div className="max-w-2xl">
+      <PageHeader title="Settings" />
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <SlidersHorizontal size={17} className="text-gold-500" /> Portal configuration
-          </CardTitle>
+          <CardTitle>Submissions</CardTitle>
         </CardHeader>
         <CardContent>
           <SettingsForm settings={settings} />
@@ -43,34 +25,25 @@ export default async function SettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            {smtp.ok ? (
-              <MailCheck size={17} className="text-emerald-500" />
-            ) : (
-              <MailX size={17} className="text-red-500" />
-            )}
-            SMTP connection
-          </CardTitle>
+        <CardHeader className="flex items-center justify-between gap-3">
+          <CardTitle>Outgoing email</CardTitle>
+          {smtp.ok ? <Badge tone="success">Connected</Badge> : <Badge tone="danger">Not connected</Badge>}
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-2 text-sm text-ink-600">
           {smtp.ok ? (
-            <p className="text-sm text-navy-600">
-              The SMTP server is reachable and credentials are valid. Confirmation emails are being
-              delivered from the configured mailbox.
-            </p>
+            <p>The mail server accepted the login. Confirmation emails will be sent.</p>
           ) : (
-            <div className="space-y-2">
-              <p className="text-sm text-navy-600">
-                The SMTP connection could not be verified. Check the <code>SMTP_*</code> environment
-                variables and redeploy.
+            <>
+              <p>
+                The mail server could not be reached or rejected the login. Check the{" "}
+                <code className="text-ink-800">SMTP_*</code> values in the environment and restart the app.
               </p>
               {smtp.error && (
-                <p className="break-words rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-red-700">
+                <p className="break-words rounded-md bg-red-50 px-3 py-2 font-mono text-xs text-red-800">
                   {smtp.error}
                 </p>
               )}
-            </div>
+            </>
           )}
         </CardContent>
       </Card>

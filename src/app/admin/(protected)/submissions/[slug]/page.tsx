@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
-import { Download, FileSpreadsheet } from "lucide-react";
 import { PageHeader } from "@/components/admin/stat-card";
 import { SubmissionsTable } from "@/components/admin/submissions-table";
 import { FilterBar } from "@/components/admin/filter-bar";
 import { Pagination } from "@/components/admin/pagination";
-import { Button } from "@/components/ui/button";
+import { BulkDownload } from "@/components/admin/bulk-download";
 import { CATEGORY_BY_SLUG, PAGE_SIZE } from "@/lib/constants";
 import { listSubmissions } from "@/lib/queries";
 
@@ -42,42 +41,42 @@ export default async function CategorySubmissionsPage({
   });
 
   const basePath = `/admin/submissions/${category.slug}`;
-  const downloadParams = new URLSearchParams({ scope: "category", category: category.code });
-  const exportParams = new URLSearchParams({ category: category.code });
+  const filters: Record<string, string> = {};
   for (const [k, v] of Object.entries({ q: query, from: dateFrom, to: dateTo })) {
-    if (v) {
-      downloadParams.set(k, v);
-      exportParams.set(k, v);
-    }
+    if (v) filters[k] = v;
   }
+  const filtered = Object.keys(filters).length > 0;
+  const exportParams = new URLSearchParams({ category: category.code, ...filters });
 
   return (
-    <div className="animate-fade-in">
+    <div>
       <PageHeader
-        title={category.label}
-        description={`${count} submission${count === 1 ? "" : "s"} in this category.`}
+        title={category.course}
+        description={
+          <>
+            {category.studentCategory === "PfD" ? "Post First Degree" : "Regular students"} ·{" "}
+            <span className="font-mono text-xs">{category.code}</span> · {count}{" "}
+            {filtered ? "matching" : ""} submission{count === 1 ? "" : "s"}
+          </>
+        }
         actions={
           <>
-            <a href={`/api/admin/download?${downloadParams.toString()}`}>
-              <Button variant="outline" size="sm">
-                <Download size={15} /> Download category (ZIP)
-              </Button>
-            </a>
-            <a href={`/api/admin/export?${exportParams.toString()}`}>
-              <Button variant="secondary" size="sm">
-                <FileSpreadsheet size={15} /> Export to Excel
-              </Button>
+            <BulkDownload
+              params={{ scope: "category", category: category.code, ...filters }}
+              label={filtered ? "Download results" : "Download all"}
+              variant="primary"
+            />
+            <a
+              href={`/api/admin/export?${exportParams}`}
+              className="inline-flex h-9 items-center rounded-md border border-ink-300 bg-white px-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
+            >
+              Export to Excel
             </a>
           </>
         }
       />
 
-      <FilterBar
-        action={basePath}
-        query={query}
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-      />
+      <FilterBar action={basePath} query={query} dateFrom={dateFrom} dateTo={dateTo} />
 
       <SubmissionsTable rows={rows} />
 
@@ -88,10 +87,11 @@ export default async function CategorySubmissionsPage({
         params={{ q: query, from: dateFrom, to: dateTo }}
       />
 
-      <p className="mt-4 text-xs text-navy-400">
-        Showing {rows.length} of {count} record{count === 1 ? "" : "s"} · use the filters above to
-        refine. Bulk downloads and exports respect the current filters.
-      </p>
+      {filtered && (
+        <p className="mt-4 text-[13px] text-ink-500">
+          Downloads and exports include only the filtered results.
+        </p>
+      )}
     </div>
   );
 }

@@ -1,4 +1,6 @@
-import { Search, SlidersHorizontal, X } from "lucide-react";
+const field =
+  "h-10 w-full rounded-md border border-ink-300 bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/20";
+const label = "mb-1 block text-[13px] text-ink-600";
 
 export function FilterBar({
   action,
@@ -20,76 +22,42 @@ export function FilterBar({
     <form
       action={action}
       method="get"
-      className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-navy-100 bg-white p-4 shadow-[var(--shadow-card)]"
+      className="mb-4 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end"
     >
-      <div className="min-w-[220px] flex-1">
-        <label
-          htmlFor="q"
-          className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-navy-400"
-        >
+      <div className="col-span-2 sm:min-w-[240px] sm:flex-1">
+        <label htmlFor="q" className={label}>
           Search
         </label>
-        <div className="relative">
-          <Search
-            size={15}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy-300"
-          />
-          <input
-            id="q"
-            name="q"
-            defaultValue={query ?? ""}
-            placeholder="Name, student ID, reference or email"
-            className="h-10 w-full rounded-lg border border-navy-200 bg-white pl-9 pr-3 text-sm text-navy-900 placeholder:text-navy-300 focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-400/50"
-          />
-        </div>
+        <input
+          id="q"
+          name="q"
+          type="search"
+          defaultValue={query ?? ""}
+          placeholder="Name, student ID, reference or email"
+          className={field}
+        />
       </div>
 
-      <div>
-        <label
-          htmlFor="from"
-          className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-navy-400"
-        >
+      <div className="sm:w-40">
+        <label htmlFor="from" className={label}>
           From
         </label>
-        <input
-          id="from"
-          name="from"
-          type="date"
-          defaultValue={dateFrom ?? ""}
-          className="h-10 rounded-lg border border-navy-200 bg-white px-3 text-sm text-navy-900 focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-400/50"
-        />
+        <input id="from" name="from" type="date" defaultValue={dateFrom ?? ""} className={field} />
       </div>
 
-      <div>
-        <label
-          htmlFor="to"
-          className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-navy-400"
-        >
+      <div className="sm:w-40">
+        <label htmlFor="to" className={label}>
           To
         </label>
-        <input
-          id="to"
-          name="to"
-          type="date"
-          defaultValue={dateTo ?? ""}
-          className="h-10 rounded-lg border border-navy-200 bg-white px-3 text-sm text-navy-900 focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-400/50"
-        />
+        <input id="to" name="to" type="date" defaultValue={dateTo ?? ""} className={field} />
       </div>
 
       {showEmailFilter && (
-        <div>
-          <label
-            htmlFor="email"
-            className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-navy-400"
-          >
-            Email
+        <div className="col-span-2 sm:w-36">
+          <label htmlFor="email" className={label}>
+            Email status
           </label>
-          <select
-            id="email"
-            name="email"
-            defaultValue={emailStatus ?? ""}
-            className="h-10 rounded-lg border border-navy-200 bg-white px-3 text-sm text-navy-900 focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-400/50"
-          >
+          <select id="email" name="email" defaultValue={emailStatus ?? ""} className={field}>
             <option value="">All</option>
             <option value="sent">Sent</option>
             <option value="failed">Failed</option>
@@ -98,21 +66,22 @@ export function FilterBar({
         </div>
       )}
 
-      <button
-        type="submit"
-        className="inline-flex h-10 items-center gap-2 rounded-lg bg-navy-900 px-4 text-sm font-medium text-white transition-colors hover:bg-navy-800"
-      >
-        <SlidersHorizontal size={15} /> Apply
-      </button>
-
-      {hasFilters && (
-        <a
-          href={action}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-navy-200 px-3 text-sm font-medium text-navy-600 transition-colors hover:bg-navy-50"
+      <div className="col-span-2 flex gap-2">
+        <button
+          type="submit"
+          className="h-10 flex-1 rounded-md bg-navy-900 px-4 text-sm font-medium text-white hover:bg-navy-800 sm:flex-none"
         >
-          <X size={14} /> Clear
-        </a>
-      )}
+          Filter
+        </button>
+        {hasFilters && (
+          <a
+            href={action}
+            className="inline-flex h-10 items-center rounded-md px-3 text-sm text-ink-600 hover:bg-ink-100 hover:text-ink-900"
+          >
+            Clear
+          </a>
+        )}
+      </div>
     </form>
   );
 }

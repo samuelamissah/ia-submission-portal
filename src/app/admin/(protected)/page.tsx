@@ -1,150 +1,115 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Database,
-  Download,
-  FileSpreadsheet,
-  Globe2,
-  Layers,
-  MailWarning,
-  Scale,
-  Users,
-  UserCheck,
-} from "lucide-react";
-import { PageHeader, StatCard } from "@/components/admin/stat-card";
+import { PageHeader, SectionTitle, StatCard, StatGroup } from "@/components/admin/stat-card";
 import { SubmissionsTable } from "@/components/admin/submissions-table";
+import { BulkDownload } from "@/components/admin/bulk-download";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { getDashboardStats, getRecentSubmissions } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 import { CATEGORIES, COURSES } from "@/lib/constants";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: "Overview" };
 
 export default async function AdminDashboardPage() {
   const [stats, recent, settings] = await Promise.all([
     getDashboardStats(),
-    getRecentSubmissions(6),
+    getRecentSubmissions(8),
     getSettings(),
   ]);
 
   return (
-    <div className="animate-fade-in">
+    <div>
       <PageHeader
-        title="Dashboard"
-        description="Overview of all IA submissions across both courses."
+        title="Overview"
+        description={
+          settings.submissionsOpen ? "Submissions are open." : "Submissions are closed."
+        }
         actions={
           <>
-            <a href="/api/admin/download?scope=all">
-              <Button variant="outline" size="sm">
-                <Download size={15} /> Download all (ZIP)
-              </Button>
-            </a>
-            <a href="/api/admin/export">
-              <Button variant="secondary" size="sm">
-                <FileSpreadsheet size={15} /> Export to Excel
-              </Button>
+            <BulkDownload params={{ scope: "all" }} label="Download all" variant="primary" />
+            <a
+              href="/api/admin/export"
+              className="inline-flex h-9 items-center rounded-md border border-ink-300 bg-white px-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
+            >
+              Export to Excel
             </a>
           </>
         }
       />
 
       {!settings.submissionsOpen && (
-        <div className="mb-6">
-          <Alert variant="warning" title="Submissions are currently closed">
-            Students cannot submit new documents. You can reopen submissions from{" "}
-            <Link href="/admin/settings" className="font-medium underline">
-              Settings
-            </Link>
-            .
-          </Alert>
-        </div>
+        <Alert variant="warning" className="mb-6">
+          Students cannot submit right now.{" "}
+          <Link href="/admin/settings" className="font-medium underline">
+            Reopen in Settings
+          </Link>
+          .
+        </Alert>
       )}
 
       {stats.emailFailed > 0 && (
-        <div className="mb-6">
-          <Alert variant="error" title={`${stats.emailFailed} confirmation email(s) failed`}>
-            <Link href="/admin/emails" className="font-medium underline">
-              Review failed deliveries
-            </Link>{" "}
-            and retry sending them.
-          </Alert>
-        </div>
+        <Alert variant="error" className="mb-6">
+          {stats.emailFailed} confirmation email{stats.emailFailed === 1 ? "" : "s"} failed to send.{" "}
+          <Link href="/admin/emails" className="font-medium underline">
+            Review and resend
+          </Link>
+          .
+        </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Total submissions" value={stats.total} icon={Database} />
-        <StatCard label="Public International Law" value={stats.pil} icon={Scale} />
-        <StatCard label="International Trade Law" value={stats.itl} icon={Globe2} />
-        <StatCard label="Regular students" value={stats.regular} icon={UserCheck} />
-        <StatCard label="Post First Degree" value={stats.pfd} icon={Users} />
+      <StatGroup>
+        <StatCard label="Total submissions" value={stats.total} />
+        <StatCard label="Public International Law" value={stats.pil} />
+        <StatCard label="International Trade Law" value={stats.itl} />
+        <StatCard label="Regular" value={stats.regular} />
+        <StatCard label="Post First Degree" value={stats.pfd} />
         <StatCard
-          label="Email delivery failures"
+          label="Emails failed"
           value={stats.emailFailed}
-          icon={MailWarning}
-          tone={stats.emailFailed > 0 ? "danger" : "neutral"}
+          tone="danger"
+          href="/admin/emails"
         />
-      </div>
+      </StatGroup>
 
-      <section className="mt-8">
-        <h2 className="mb-3 flex items-center gap-2 font-serif text-lg font-semibold text-navy-900">
-          <Layers size={18} className="text-gold-500" /> Categories
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {CATEGORIES.map((c) => (
-            <Link
-              key={c.code}
-              href={`/admin/submissions/${c.slug}`}
-              className="group rounded-xl border border-navy-100 bg-white p-5 shadow-[var(--shadow-card)] transition-all hover:border-navy-300 hover:shadow-[var(--shadow-lift)]"
-            >
-              <p className="text-xs font-semibold uppercase tracking-wider text-gold-600">
-                {c.code}
-              </p>
-              <p className="mt-2 font-medium text-navy-900">{c.shortLabel}</p>
-              <p className="mt-3 font-serif text-2xl font-semibold text-navy-900">
-                {stats.byCategory[c.code]}
-              </p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-navy-500 group-hover:text-navy-800">
-                Manage section <ArrowRight size={13} />
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="mb-3 flex items-center gap-2 font-serif text-lg font-semibold text-navy-900">
-          <Download size={18} className="text-gold-500" /> Bulk downloads by course
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <section className="mt-10">
+        <SectionTitle>By course</SectionTitle>
+        <div className="grid gap-4 md:grid-cols-2">
           {COURSES.map((course) => {
-            const zip = new URLSearchParams({ scope: "course", course: course.value });
-            const excel = new URLSearchParams({ course: course.value });
+            const cats = CATEGORIES.filter((c) => c.course === course.value);
+            const total = cats.reduce((n, c) => n + stats.byCategory[c.code], 0);
             return (
-              <div
-                key={course.value}
-                className="rounded-xl border border-navy-100 bg-white p-5 shadow-[var(--shadow-card)]"
-              >
-                <p className="font-medium text-navy-900">{course.value}</p>
-                <p className="mt-1 text-xs text-navy-400">
-                  {course.short} ·{" "}
-                  {Object.entries(stats.byCategory)
-                    .filter(([code]) => code.startsWith(course.short))
-                    .reduce((sum, [, n]) => sum + n, 0)}{" "}
-                  submissions
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <a href={`/api/admin/download?${zip.toString()}`}>
-                    <Button variant="outline" size="sm">
-                      <Download size={14} /> Download course (ZIP)
-                    </Button>
-                  </a>
-                  <a href={`/api/admin/export?${excel.toString()}`}>
-                    <Button variant="ghost" size="sm">
-                      <FileSpreadsheet size={14} /> Excel
-                    </Button>
+              <div key={course.value} className="rounded-lg border border-ink-200 bg-white">
+                <div className="flex items-baseline justify-between gap-3 border-b border-ink-200 px-4 py-3">
+                  <p className="font-medium text-ink-900">{course.value}</p>
+                  <p className="text-sm tabular-nums text-ink-500">{total} total</p>
+                </div>
+                <ul className="divide-y divide-ink-100">
+                  {cats.map((c) => (
+                    <li key={c.code}>
+                      <Link
+                        href={`/admin/submissions/${c.slug}`}
+                        className="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-ink-50"
+                      >
+                        <span className="text-ink-800">
+                          {c.studentCategory === "PfD" ? "Post First Degree" : "Regular"}
+                          <span className="ml-2 font-mono text-xs text-ink-400">{c.code}</span>
+                        </span>
+                        <span className="tabular-nums text-ink-900">{stats.byCategory[c.code]}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap items-start gap-x-4 gap-y-2 border-t border-ink-200 px-4 py-3">
+                  <BulkDownload
+                    params={{ scope: "course", course: course.value }}
+                    label="Download course"
+                  />
+                  <a
+                    href={`/api/admin/export?${new URLSearchParams({ course: course.value })}`}
+                    className="inline-flex h-9 items-center text-sm text-ink-600 underline-offset-2 hover:text-ink-900 hover:underline"
+                  >
+                    Excel
                   </a>
                 </div>
               </div>
@@ -153,13 +118,8 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
-      <section className="mt-8">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-serif text-lg font-semibold text-navy-900">Recent submissions</h2>
-          <span className="text-xs text-navy-400">
-            Updated {formatDateTime(new Date())}
-          </span>
-        </div>
+      <section className="mt-10">
+        <SectionTitle aside={`As of ${formatDateTime(new Date())}`}>Latest submissions</SectionTitle>
         <SubmissionsTable rows={recent} />
       </section>
     </div>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Download, Eye, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatBytes, getExtension } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
@@ -11,109 +10,126 @@ function EmailBadge({ status }: { status: Submission["email_status"] }) {
   return <Badge tone="warning">Pending</Badge>;
 }
 
+const actionLink = "text-sm text-navy-700 underline-offset-2 hover:text-navy-900 hover:underline";
+
+function Actions({ row }: { row: Submission }) {
+  const isPdf = getExtension(row.original_filename) === "pdf";
+  return (
+    <>
+      {isPdf && (
+        <a
+          href={`/api/admin/submissions/${row.id}/preview`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={actionLink}
+        >
+          View
+        </a>
+      )}
+      <a href={`/api/admin/submissions/${row.id}/download`} className={actionLink}>
+        Download
+      </a>
+    </>
+  );
+}
+
 export function SubmissionsTable({ rows }: { rows: Submission[] }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-navy-200 bg-white px-6 py-16 text-center">
-        <p className="font-medium text-navy-800">No submissions found</p>
-        <p className="mt-1 text-sm text-navy-400">
-          Try adjusting your search or filters, or check another category.
-        </p>
+      <div className="rounded-lg border border-ink-200 bg-white px-6 py-12 text-center">
+        <p className="text-ink-800">No submissions found.</p>
+        <p className="mt-1 text-sm text-ink-500">Try a different search or date range.</p>
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-navy-100 bg-white shadow-[var(--shadow-card)]">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] border-collapse text-sm">
+    <div className="rounded-lg border border-ink-200 bg-white">
+      {/* Phones and small tablets: stacked rows */}
+      <ul className="divide-y divide-ink-100 md:hidden">
+        {rows.map((row) => (
+          <li key={row.id} className="px-4 py-3.5">
+            <div className="flex items-start justify-between gap-3">
+              <Link href={`/admin/submission/${row.id}`} className="min-w-0">
+                <p className="truncate font-medium text-ink-900">{row.student_name}</p>
+                <p className="font-mono text-xs text-ink-500">{row.reference}</p>
+              </Link>
+              <EmailBadge status={row.email_status} />
+            </div>
+            <p className="mt-2 text-sm text-ink-600">
+              {row.student_id} · {formatDateTime(row.created_at)}
+            </p>
+            <p className="truncate text-sm text-ink-500" title={row.original_filename}>
+              {row.original_filename} · {formatBytes(row.file_size)}
+            </p>
+            <div className="mt-2 flex gap-4">
+              <Actions row={row} />
+              <Link href={`/admin/submission/${row.id}`} className={actionLink}>
+                Details
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {/* Tablet and up: table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-navy-100 bg-cream-50 text-left">
+            <tr className="border-b border-ink-200 text-left">
               <Th>Reference</Th>
               <Th>Student</Th>
-              <Th>Student ID</Th>
-              <Th>Email</Th>
+              <Th className="hidden lg:table-cell">Email</Th>
               <Th>Submitted</Th>
-              <Th>Document</Th>
+              <Th className="hidden xl:table-cell">Document</Th>
               <Th>Email</Th>
-              <Th className="text-right">Actions</Th>
+              <Th className="text-right">
+                <span className="sr-only">Actions</span>
+              </Th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
-              const isPdf = getExtension(row.original_filename) === "pdf";
-              return (
-                <tr
-                  key={row.id}
-                  className="border-b border-navy-50 transition-colors last:border-0 hover:bg-navy-50/50"
-                >
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/admin/submission/${row.id}`}
-                      className="font-mono text-xs font-semibold text-navy-900 hover:text-gold-600"
-                    >
-                      {row.reference}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="font-medium text-navy-900">{row.student_name}</span>
-                    <span className="block text-xs text-navy-400">
-                      {row.student_category === "PfD" ? "PfD" : "Regular"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-navy-700">{row.student_id}</td>
-                  <td className="px-4 py-3">
-                    <a
-                      href={`mailto:${row.student_email}`}
-                      className="text-navy-600 hover:text-navy-900 hover:underline"
-                    >
-                      {row.student_email}
-                    </a>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-navy-600">
-                    {formatDateTime(row.created_at)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="block max-w-[200px] truncate text-navy-800" title={row.original_filename}>
-                      {row.original_filename}
-                    </span>
-                    <span className="text-xs text-navy-400">{formatBytes(row.file_size)}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <EmailBadge status={row.email_status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      {isPdf && (
-                        <a
-                          href={`/api/admin/submissions/${row.id}/preview`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-navy-500 transition-colors hover:bg-navy-100 hover:text-navy-900"
-                          title="Preview document"
-                        >
-                          <Eye size={15} />
-                        </a>
-                      )}
-                      <a
-                        href={`/api/admin/submissions/${row.id}/download`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-navy-500 transition-colors hover:bg-navy-100 hover:text-navy-900"
-                        title="Download document"
-                      >
-                        <Download size={15} />
-                      </a>
-                      <Link
-                        href={`/admin/submission/${row.id}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-navy-500 transition-colors hover:bg-navy-100 hover:text-navy-900"
-                        title="View record"
-                      >
-                        <ExternalLink size={15} />
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+            {rows.map((row) => (
+              <tr key={row.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50">
+                <td className="whitespace-nowrap px-4 py-2.5">
+                  <Link
+                    href={`/admin/submission/${row.id}`}
+                    className="font-mono text-xs text-navy-700 hover:underline"
+                  >
+                    {row.reference}
+                  </Link>
+                </td>
+                <td className="px-4 py-2.5">
+                  <p className="text-ink-900">{row.student_name}</p>
+                  <p className="text-xs text-ink-500">
+                    {row.student_id}
+                    {row.student_category === "PfD" ? " · PfD" : ""}
+                  </p>
+                </td>
+                <td className="hidden max-w-[220px] truncate px-4 py-2.5 text-ink-600 lg:table-cell">
+                  <a href={`mailto:${row.student_email}`} className="hover:underline">
+                    {row.student_email}
+                  </a>
+                </td>
+                <td className="whitespace-nowrap px-4 py-2.5 text-ink-600">
+                  {formatDateTime(row.created_at)}
+                </td>
+                <td className="hidden px-4 py-2.5 xl:table-cell">
+                  <p className="max-w-[200px] truncate text-ink-800" title={row.original_filename}>
+                    {row.original_filename}
+                  </p>
+                  <p className="text-xs text-ink-500">{formatBytes(row.file_size)}</p>
+                </td>
+                <td className="px-4 py-2.5">
+                  <EmailBadge status={row.email_status} />
+                </td>
+                <td className="px-4 py-2.5">
+                  <div className="flex justify-end gap-3 whitespace-nowrap">
+                    <Actions row={row} />
+                  </div>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -121,18 +137,8 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
   );
 }
 
-function Th({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+function Th({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <th
-      className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-navy-500 ${className ?? ""}`}
-    >
-      {children}
-    </th>
+    <th className={`px-4 py-2.5 text-xs font-medium text-ink-500 ${className ?? ""}`}>{children}</th>
   );
 }

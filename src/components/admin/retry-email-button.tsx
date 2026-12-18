@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function RetryEmailButton({ submissionId }: { submissionId: string }) {
@@ -21,13 +20,13 @@ export function RetryEmailButton({ submissionId }: { submissionId: string }) {
       });
       const data = await res.json();
       if (res.ok && data.status === "sent") {
-        setMessage({ ok: true, text: "Confirmation email sent successfully." });
+        setMessage({ ok: true, text: "Sent." });
       } else {
-        setMessage({ ok: false, text: data.error ?? "The email could not be sent." });
+        setMessage({ ok: false, text: data.error ?? "Could not send." });
       }
       router.refresh();
     } catch {
-      setMessage({ ok: false, text: "The email could not be sent." });
+      setMessage({ ok: false, text: "Could not send." });
     } finally {
       setLoading(false);
     }
@@ -36,13 +35,10 @@ export function RetryEmailButton({ submissionId }: { submissionId: string }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button type="button" variant="outline" size="sm" onClick={retry} disabled={loading}>
-        {loading ? <Loader2 className="animate-spin" size={15} /> : <Send size={15} />}
-        {loading ? "Retrying…" : "Retry confirmation email"}
+        {loading ? "Sending…" : "Resend email"}
       </Button>
       {message && (
-        <span
-          className={`text-xs font-medium ${message.ok ? "text-emerald-600" : "text-red-600"}`}
-        >
+        <span className={`text-[13px] ${message.ok ? "text-emerald-700" : "text-red-700"}`}>
           {message.text}
         </span>
       )}

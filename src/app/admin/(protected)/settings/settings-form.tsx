@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { CheckCircle2, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { updateSettingsAction, type SettingsActionResult } from "./actions";
@@ -14,44 +13,31 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
   );
 
   return (
-    <form action={formAction} className="space-y-6">
-      <div className="rounded-lg border border-navy-100 bg-white p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <Label htmlFor="submissionsOpen" className="mb-1">
-              Accept new submissions
-            </Label>
-            <p className="text-sm text-navy-500">
-              When enabled, students can submit IA documents. Disable to close the portal —
-              existing submissions remain available for download.
-            </p>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-2">
-            <input
-              id="submissionsOpen"
-              name="submissionsOpen"
-              type="checkbox"
-              value="true"
-              defaultChecked={settings.submissionsOpen}
-              className="peer sr-only"
-            />
-            <span className="relative h-6 w-11 rounded-full bg-navy-200 transition-colors peer-checked:bg-emerald-500">
-              <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-            </span>
-            <span className="text-sm font-medium text-navy-700">
-              {settings.submissionsOpen ? "Open" : "Closed"}
-            </span>
+    <form action={formAction} className="divide-y divide-ink-100">
+      <div className="flex items-start justify-between gap-6 pb-5">
+        <div>
+          <label htmlFor="submissionsOpen" className="text-sm font-medium text-ink-900">
+            Accept new submissions
           </label>
+          <p className="mt-0.5 text-sm text-ink-500">
+            Turn off to close the portal. Existing submissions stay available.
+          </p>
         </div>
+        <label className="inline-flex shrink-0 cursor-pointer items-center">
+          <input
+            id="submissionsOpen"
+            name="submissionsOpen"
+            type="checkbox"
+            value="true"
+            defaultChecked={settings.submissionsOpen}
+            className="peer sr-only"
+          />
+          <span className="relative h-6 w-11 rounded-full bg-ink-300 transition-colors peer-checked:bg-navy-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
+        </label>
       </div>
 
-      <div className="rounded-lg border border-navy-100 bg-white p-5">
-        <Label htmlFor="maxUploadMb" className="mb-1">
-          Maximum upload size (MB)
-        </Label>
-        <p className="mb-3 text-sm text-navy-500">
-          Applied to both the portal validation and the storage bucket policy.
-        </p>
+      <div className="py-5">
+        <Label htmlFor="maxUploadMb">Maximum file size (MB)</Label>
         <Input
           id="maxUploadMb"
           name="maxUploadMb"
@@ -59,38 +45,27 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
           min={1}
           max={200}
           defaultValue={settings.maxUploadMb}
-          className="max-w-[160px]"
+          className="max-w-[120px]"
         />
       </div>
 
-      <div className="rounded-lg border border-navy-100 bg-white p-5">
-        <Label htmlFor="confirmationEmailNote" className="mb-1">
-          Confirmation email note (optional)
-        </Label>
-        <p className="mb-3 text-sm text-navy-500">
-          Internal note shown to administrators alongside confirmation settings.
-        </p>
+      <div className="py-5">
+        <Label htmlFor="confirmationEmailNote">Internal note (optional)</Label>
         <Textarea
           id="confirmationEmailNote"
           name="confirmationEmailNote"
           defaultValue={settings.confirmationEmailNote}
-          placeholder="e.g. Confirmations are sent from the Assignments Office mailbox."
+          placeholder="Only visible to staff."
           rows={3}
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4 pt-5">
         <Button type="submit" disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
-          {pending ? "Saving…" : "Save settings"}
+          {pending ? "Saving…" : "Save changes"}
         </Button>
         {state && (
-          <span
-            className={`inline-flex items-center gap-1.5 text-sm font-medium ${
-              state.ok ? "text-emerald-600" : "text-red-600"
-            }`}
-          >
-            {state.ok && <CheckCircle2 size={15} />}
+          <span className={`text-sm ${state.ok ? "text-emerald-700" : "text-red-700"}`}>
             {state.message}
           </span>
         )}
