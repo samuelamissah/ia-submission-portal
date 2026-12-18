@@ -36,7 +36,7 @@ function Actions({ row }: { row: Submission }) {
 export function SubmissionsTable({ rows }: { rows: Submission[] }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border border-ink-200 bg-white px-6 py-12 text-center">
+      <div className="rounded border border-ink-200 bg-white px-6 py-12 text-center">
         <p className="text-ink-800">No submissions found.</p>
         <p className="mt-1 text-sm text-ink-500">Try a different search or date range.</p>
       </div>
@@ -44,7 +44,7 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
   }
 
   return (
-    <div className="rounded-lg border border-ink-200 bg-white">
+    <div className="rounded border border-ink-200 bg-white">
       {/* Phones and small tablets: stacked rows */}
       <ul className="divide-y divide-ink-100 md:hidden">
         {rows.map((row) => (

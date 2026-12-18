@@ -8,7 +8,7 @@ const variants: Record<Variant, string> = {
   primary: "bg-navy-900 text-white hover:bg-navy-800 disabled:bg-navy-300",
   secondary: "bg-ink-100 text-ink-900 hover:bg-ink-200 disabled:opacity-60",
   outline:
-    "border border-ink-300 bg-white text-ink-800 hover:border-ink-400 hover:bg-ink-50 disabled:opacity-60",
+    "border border-ink-300 bg-ink-50 text-ink-900 hover:border-ink-400 hover:bg-ink-100 disabled:opacity-60",
   ghost: "text-ink-700 hover:bg-ink-100 disabled:opacity-60",
   danger: "bg-red-700 text-white hover:bg-red-800 disabled:opacity-60",
 };
@@ -30,7 +30,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       ref={ref}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors",
+        "inline-flex items-center justify-center whitespace-nowrap rounded font-semibold transition-colors",
         "disabled:cursor-not-allowed",
         variants[variant],
         sizes[size],

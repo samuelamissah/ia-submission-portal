@@ -2,8 +2,8 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const base =
-  "w-full rounded-md border bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 " +
-  "transition-colors duration-150 focus:outline-none focus:border-navy-500 focus:ring-2 focus:ring-navy-500/20 " +
+  "w-full rounded border bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 " +
+  "transition-colors duration-150 focus:outline-none focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15 " +
   "disabled:cursor-not-allowed disabled:bg-ink-50";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
@@ -53,7 +53,7 @@ Select.displayName = "Select";
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn("mb-1.5 block text-sm font-medium text-ink-800", className)}
+      className={cn("mb-1 block text-sm font-semibold text-ink-900", className)}
       {...props}
     />
   );

@@ -27,14 +27,14 @@ export default async function SubmissionDetailPage({
     <div>
       <Link
         href={category ? `/admin/submissions/${category.slug}` : "/admin"}
-        className="text-sm text-ink-500 hover:text-ink-900"
+        className="text-sm text-navy-900 underline-offset-2 hover:underline"
       >
         ← {category?.label ?? "Overview"}
       </Link>
 
-      <div className="mb-6 mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="mb-5 mt-3 flex flex-col gap-4 border-b border-ink-200 pb-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <h1 className="font-serif text-2xl text-ink-900 sm:text-[28px] sm:leading-tight">
+          <h1 className="text-[22px] font-bold leading-tight text-ink-900">
             {submission.student_name}
           </h1>
           <p className="mt-1 font-mono text-sm text-ink-500">{submission.reference}</p>
@@ -45,14 +45,14 @@ export default async function SubmissionDetailPage({
               href={`/api/admin/submissions/${submission.id}/preview`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center rounded-md border border-ink-300 bg-white px-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
+              className="inline-flex h-9 items-center rounded border border-ink-300 bg-white px-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
             >
               View PDF
             </a>
           )}
           <a
             href={`/api/admin/submissions/${submission.id}/download`}
-            className="inline-flex h-9 items-center rounded-md bg-navy-900 px-3 text-sm font-medium text-white hover:bg-navy-800"
+            className="inline-flex h-9 items-center rounded bg-navy-900 px-3 text-sm font-medium text-white hover:bg-navy-800"
           >
             Download
           </a>
@@ -95,8 +95,8 @@ export default async function SubmissionDetailPage({
             </CardContent>
           </Card>
 
-          <details className="rounded-lg border border-ink-200 bg-white">
-            <summary className="cursor-pointer px-5 py-3.5 text-[15px] font-semibold text-ink-900">
+          <details className="rounded border border-ink-200 bg-white">
+            <summary className="cursor-pointer rounded-t bg-navy-50 px-4 py-2.5 text-sm font-bold text-ink-900">
               Audit details
             </summary>
             <dl className="grid gap-x-8 gap-y-4 border-t border-ink-200 p-5 sm:grid-cols-2">
@@ -136,7 +136,7 @@ export default async function SubmissionDetailPage({
                       To {log.recipient} · {log.attempts} attempt{log.attempts === 1 ? "" : "s"}
                     </p>
                     {log.error_message && (
-                      <p className="mt-0.5 break-words font-mono text-xs text-red-700">{log.error_message}</p>
+                      <p className="mt-0.5 wrap-break-word font-mono text-xs text-red-700">{log.error_message}</p>
                     )}
                   </li>
                 ))}
@@ -154,7 +154,7 @@ function Detail({ label, value, mono = false }: { label: string; value: string; 
   return (
     <div className="min-w-0">
       <dt className="text-[13px] text-ink-500">{label}</dt>
-      <dd className={`mt-0.5 break-words text-sm text-ink-900 ${mono ? "font-mono text-xs" : ""}`}>
+      <dd className={`mt-0.5 wrap-break-word text-sm text-ink-900 ${mono ? "font-mono text-xs" : ""}`}>
         {value}
       </dd>
     </div>

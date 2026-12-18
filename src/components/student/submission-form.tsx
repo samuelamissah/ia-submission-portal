@@ -242,7 +242,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
       />
 
       <fieldset className="space-y-4">
-        <legend className="mb-3 text-[15px] font-semibold text-ink-900">Your details</legend>
+        <legend className="mb-3 text-base font-bold text-ink-900">Your details</legend>
         <div>
           <Label htmlFor="fullName">Full name</Label>
           <Input
@@ -288,7 +288,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-3 text-[15px] font-semibold text-ink-900">Document</legend>
+        <legend className="mb-3 text-base font-bold text-ink-900">Document</legend>
         <label
           onDragOver={(e) => {
             e.preventDefault();
@@ -297,7 +297,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cn(
-            "block cursor-pointer rounded-md border border-dashed px-4 py-6 text-center transition-colors sm:py-8",
+            "block cursor-pointer rounded border border-dashed px-4 py-6 text-center transition-colors sm:py-8",
             dragging
               ? "border-navy-500 bg-navy-50"
               : errors.document
@@ -326,7 +326,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
                   pickFile(null);
                   if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
-                className="shrink-0 rounded-md px-2 py-1 text-sm text-ink-600 hover:bg-ink-200 hover:text-ink-900"
+                className="shrink-0 rounded px-2 py-1 text-sm text-ink-600 hover:bg-ink-200 hover:text-ink-900"
                 disabled={busy}
               >
                 Remove
@@ -334,7 +334,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
             </span>
           ) : (
             <span className="text-sm text-ink-700">
-              <span className="font-medium text-navy-800 underline underline-offset-2">Choose a file</span>{" "}
+              <span className="font-semibold text-navy-900 underline underline-offset-2">Choose a file</span>{" "}
               <span className="hidden sm:inline">or drag it here</span>
               <span className="mt-1 block text-[13px] text-ink-500">
                 PDF, DOC or DOCX · max {maxUploadMb} MB
@@ -388,15 +388,15 @@ function Choice({
 }) {
   return (
     <fieldset>
-      <legend className="mb-3 text-[15px] font-semibold text-ink-900">{legend}</legend>
+      <legend className="mb-3 text-base font-bold text-ink-900">{legend}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((o) => (
           <label
             key={o.value}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 text-sm transition-colors",
+              "flex cursor-pointer items-center gap-3 rounded border px-3.5 py-3 text-sm transition-colors",
               value === o.value
-                ? "border-navy-700 bg-navy-50 text-ink-900"
+                ? "border-navy-900 bg-navy-50 font-semibold text-navy-900"
                 : "border-ink-300 text-ink-800 hover:border-ink-400",
               disabled && "cursor-not-allowed opacity-60",
             )}
@@ -422,12 +422,12 @@ function Choice({
 function SuccessScreen({ info, onReset }: { info: SuccessInfo; onReset: () => void }) {
   return (
     <div>
-      <h2 className="font-serif text-2xl text-ink-900">Submission received</h2>
+      <h2 className="text-xl font-bold text-ink-900">Submission received</h2>
       <p className="mt-2 text-[15px] text-ink-600">
         Thank you, {info.studentName}. Keep this reference for your records.
       </p>
 
-      <div className="mt-6 rounded-md border border-ink-200 bg-ink-50 px-5 py-4">
+      <div className="mt-6 rounded border border-ink-200 bg-ink-50 px-5 py-4">
         <p className="text-[13px] text-ink-500">Your reference</p>
         <p className="mt-1 select-all font-mono text-2xl font-semibold tracking-wide text-ink-900 sm:text-3xl">
           {info.reference}
@@ -468,7 +468,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid gap-0.5 py-2.5 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-4">
       <dt className="text-ink-500">{label}</dt>
-      <dd className="break-words text-ink-900">{value}</dd>
+      <dd className="wrap-break-word text-ink-900">{value}</dd>
     </div>
   );
 }

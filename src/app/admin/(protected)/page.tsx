@@ -4,9 +4,9 @@ import { SubmissionsTable } from "@/components/admin/submissions-table";
 import { BulkDownload } from "@/components/admin/bulk-download";
 import { Alert } from "@/components/ui/alert";
 import { getDashboardStats, getRecentSubmissions } from "@/lib/queries";
-import { getSettings } from "@/lib/settings";
+import { getSettings, submissionWindow } from "@/lib/settings";
 import { CATEGORIES, COURSES } from "@/lib/constants";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatDeadline } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Overview" };
@@ -17,20 +17,27 @@ export default async function AdminDashboardPage() {
     getRecentSubmissions(8),
     getSettings(),
   ]);
+  const window = submissionWindow(settings);
 
   return (
     <div>
       <PageHeader
         title="Overview"
         description={
-          settings.submissionsOpen ? "Submissions are open." : "Submissions are closed."
+          window.accepting
+            ? window.deadline
+              ? `Open · deadline ${formatDeadline(window.deadline)}`
+              : "Open · no deadline set"
+            : window.reason === "deadline"
+              ? `Closed · deadline passed ${formatDeadline(window.deadline)}`
+              : "Closed by staff"
         }
         actions={
           <>
             <BulkDownload params={{ scope: "all" }} label="Download all" variant="primary" />
             <a
               href="/api/admin/export"
-              className="inline-flex h-9 items-center rounded-md border border-ink-300 bg-white px-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
+              className="inline-flex h-9 items-center rounded border border-ink-300 bg-ink-50 px-3 text-sm font-semibold text-ink-900 hover:bg-ink-100"
             >
               Export to Excel
             </a>
@@ -38,11 +45,11 @@ export default async function AdminDashboardPage() {
         }
       />
 
-      {!settings.submissionsOpen && (
+      {!window.accepting && (
         <Alert variant="warning" className="mb-6">
           Students cannot submit right now.{" "}
           <Link href="/admin/settings" className="font-medium underline">
-            Reopen in Settings
+            {window.reason === "deadline" ? "Extend the deadline in Settings" : "Reopen in Settings"}
           </Link>
           .
         </Alert>
@@ -79,7 +86,7 @@ export default async function AdminDashboardPage() {
             const cats = CATEGORIES.filter((c) => c.course === course.value);
             const total = cats.reduce((n, c) => n + stats.byCategory[c.code], 0);
             return (
-              <div key={course.value} className="rounded-lg border border-ink-200 bg-white">
+              <div key={course.value} className="rounded border border-ink-200 bg-white">
                 <div className="flex items-baseline justify-between gap-3 border-b border-ink-200 px-4 py-3">
                   <p className="font-medium text-ink-900">{course.value}</p>
                   <p className="text-sm tabular-nums text-ink-500">{total} total</p>

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getServerEnv } from "@/lib/env";
-import { getSettings } from "@/lib/settings";
+import { getSettings, submissionWindow } from "@/lib/settings";
+import { formatDeadline } from "@/lib/format";
 import { submissionFieldsSchema, fieldErrors } from "@/lib/validation";
 import { initUpload } from "@/lib/submission-service";
 import { getClientIp, rateLimit } from "@/lib/security";
@@ -45,10 +46,14 @@ export async function POST(request: NextRequest) {
     }
 
     const settings = await getSettings();
-    if (!settings.submissionsOpen) {
+    const window = submissionWindow(settings);
+    if (!window.accepting) {
       return NextResponse.json(
         {
-          error: "Submissions are currently closed. Please contact your course administrator.",
+          error:
+            window.reason === "deadline"
+              ? `The submission deadline (${formatDeadline(window.deadline)}) has passed. Submissions are no longer accepted.`
+              : "Submissions are currently closed. Please contact your course administrator.",
           code: "CLOSED",
         },
         { status: 403 },

@@ -1,41 +1,54 @@
 @import "tailwindcss";
 
 /* =============================================================================
-   IA Submission Portal — design tokens
-   Navy for primary actions, warm greys for text and lines, flat surfaces.
+   IA Submission Portal — design tokens following the UG Sakai skin
+   Source: sakai.ug.edu.gh/library/skin/default-skin/tool.css
+     --ug-blue  #072a52   header, site navigation, primary buttons, links
+     --ug-gold  #f8c949   selected site tab, active tool highlight
+     #ffe08a              selected tab hover
+     #edf2f8              portlet title background
+     #e2e7ef              header / panel borders
+     Sakai greys: text #323335 / #202122, background #f3f3f4, separators #e3e4e5
+     Font: "Open Sans", sans-serif · body 14px
    ============================================================================= */
 @theme {
-  --color-navy-50: #f2f5f9;
-  --color-navy-100: #e3e9f1;
-  --color-navy-200: #c5d1e1;
-  --color-navy-300: #9aaecb;
-  --color-navy-400: #6b85ab;
-  --color-navy-500: #47648f;
-  --color-navy-600: #344f77;
-  --color-navy-700: #263f63;
-  --color-navy-800: #1b3051;
-  --color-navy-900: #132643;
-  --color-navy-950: #0b1830;
+  /* UG blue scale (900 = --ug-blue) */
+  --color-navy-50: #edf2f8;
+  --color-navy-100: #dce5f0;
+  --color-navy-200: #b9cadf;
+  --color-navy-300: #8ea8c8;
+  --color-navy-400: #5f80a8;
+  --color-navy-500: #3b5f8a;
+  --color-navy-600: #24497a;
+  --color-navy-700: #153a66;
+  --color-navy-800: #0d325d;
+  --color-navy-900: #072a52;
+  --color-navy-950: #041c38;
 
-  /* Warm neutral greys for text, borders and surfaces */
-  --color-ink-50: #f8f7f4;
-  --color-ink-100: #f0eee9;
-  --color-ink-200: #e3e0d8;
-  --color-ink-300: #cbc7bc;
-  --color-ink-400: #9c978b;
-  --color-ink-500: #6f6a5f;
-  --color-ink-600: #57534a;
-  --color-ink-700: #403d36;
-  --color-ink-800: #2b2925;
-  --color-ink-900: #1c1b18;
+  /* UG gold */
+  --color-gold-200: #ffe08a;
+  --color-gold-400: #f8c949;
+  --color-gold-600: #c99a12;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
+  /* Sakai greys */
+  --color-ink-50: #f3f3f4;
+  --color-ink-100: #ececee;
+  --color-ink-200: #e2e7ef;
+  --color-ink-300: #c8cdd5;
+  --color-ink-400: #999da3;
+  --color-ink-500: #6a6d71;
+  --color-ink-600: #4b4d50;
+  --color-ink-700: #3a3b3d;
+  --color-ink-800: #323335;
+  --color-ink-900: #202122;
+
+  --font-sans: var(--font-open-sans), "Open Sans", Arial, Helvetica, sans-serif;
+  --font-serif: var(--font-sans);
 }
 
 :root {
-  --background: #f8f7f4;
-  --foreground: #1c1b18;
+  --background: #ffffff;
+  --foreground: #323335;
 }
 
 html {
@@ -46,15 +59,24 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* In the base layer so Tailwind colour utilities (e.g. text-white) still win. */
+@layer base {
+  a {
+    color: inherit;
+  }
 }
 
 ::selection {
-  background: var(--color-navy-100);
+  background: var(--color-gold-200);
   color: var(--color-navy-900);
 }
 
+/* Sakai uses the UG blue as its focus outline colour. */
 :where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--color-navy-500);
+  outline: 2px solid var(--color-navy-900);
   outline-offset: 2px;
 }

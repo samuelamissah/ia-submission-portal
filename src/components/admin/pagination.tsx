@@ -45,7 +45,7 @@ export function Pagination({
                 href={href(p)}
                 aria-current={p === page ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm tabular-nums",
+                  "inline-flex h-8 min-w-8 items-center justify-center rounded px-2 text-sm tabular-nums",
                   p === page ? "bg-navy-900 text-white" : "text-ink-700 hover:bg-ink-100",
                 )}
               >
@@ -72,7 +72,7 @@ function PagerLink({
   disabled: boolean;
   children: React.ReactNode;
 }) {
-  const cls = "inline-flex h-8 items-center rounded-md px-2.5 text-sm";
+  const cls = "inline-flex h-8 items-center rounded px-2.5 text-sm";
   if (disabled) return <span className={cn(cls, "text-ink-300")}>{children}</span>;
   return (
     <Link href={href} className={cn(cls, "text-ink-700 hover:bg-ink-100")}>

@@ -68,7 +68,7 @@ export default async function CategorySubmissionsPage({
             />
             <a
               href={`/api/admin/export?${exportParams}`}
-              className="inline-flex h-9 items-center rounded-md border border-ink-300 bg-white px-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
+              className="inline-flex h-9 items-center rounded border border-ink-300 bg-ink-50 px-3 text-sm font-semibold text-ink-900 hover:bg-ink-100"
             >
               Export to Excel
             </a>

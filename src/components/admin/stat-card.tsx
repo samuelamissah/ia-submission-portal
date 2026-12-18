@@ -5,7 +5,7 @@ export function StatGroup({ children, className }: { children: React.ReactNode; 
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-200 bg-ink-200 sm:grid-cols-3",
+        "grid grid-cols-2 gap-px overflow-hidden rounded border border-ink-200 bg-ink-200 sm:grid-cols-3",
         className,
       )}
     >
@@ -30,7 +30,7 @@ export function StatCard({
       <p className="text-[13px] text-ink-500">{label}</p>
       <p
         className={cn(
-          "mt-1 text-2xl font-semibold tabular-nums",
+          "mt-1 text-2xl font-bold tabular-nums",
           tone === "danger" && Number(value) > 0 ? "text-red-700" : "text-ink-900",
         )}
       >
@@ -47,30 +47,12 @@ export function StatCard({
   );
 }
 
-export function PageHeader({
-  title,
-  description,
-  actions,
-}: {
-  title: string;
-  description?: React.ReactNode;
-  actions?: React.ReactNode;
-}) {
-  return (
-    <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-      <div className="min-w-0">
-        <h1 className="font-serif text-2xl text-ink-900 sm:text-[28px] sm:leading-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-ink-500">{description}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap items-start gap-2">{actions}</div>}
-    </div>
-  );
-}
+export { ToolTitle as PageHeader } from "@/components/portal/portal-shell";
 
 export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-4">
-      <h2 className="text-[15px] font-semibold text-ink-900">{children}</h2>
+      <h2 className="text-base font-bold text-ink-900">{children}</h2>
       {aside && <div className="text-xs text-ink-500">{aside}</div>}
     </div>
   );

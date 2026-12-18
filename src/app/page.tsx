@@ -1,83 +1,171 @@
 import Link from "next/link";
-import { SiteHeader, SiteFooter } from "@/components/public/site-shell";
-import { COURSES } from "@/lib/constants";
-import { getSettings } from "@/lib/settings";
+import { formatDistanceToNowStrict } from "date-fns";
+import { HomeShell } from "@/components/public/site-shell";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CATEGORIES, COURSES } from "@/lib/constants";
+import { getSettings, submissionWindow } from "@/lib/settings";
 import { isServerConfigured } from "@/lib/env";
+import { formatDeadline } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const settings = isServerConfigured() ? await getSettings().catch(() => null) : null;
-  const open = settings?.submissionsOpen ?? true;
+  const window = settings ? submissionWindow(settings) : null;
+  const accepting = window?.accepting ?? false;
   const maxMb = settings?.maxUploadMb ?? 25;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader />
-
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-        <div className="max-w-2xl">
-          <h1 className="font-serif text-3xl leading-tight text-ink-900 sm:text-4xl">
-            Individual Assignment submission
-          </h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-ink-600">
-            Submit your Individual Assignment (IA) for Public International Law or International
-            Trade Law here. You will receive a submission reference by email once your document has
-            been received.
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            {open ? (
-              <Link
-                href="/submit"
-                className="inline-flex h-11 items-center rounded-md bg-navy-900 px-5 text-[15px] font-medium text-white hover:bg-navy-800"
+    <HomeShell>
+      {/* Welcome ------------------------------------------------------------ */}
+      <section className="border-b border-ink-200 bg-navy-50">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 sm:py-10 md:grid-cols-[minmax(0,1fr)_320px] md:items-center">
+          <div>
+            <p className="text-sm font-semibold text-navy-700">Faculty of Law</p>
+            <h1 className="mt-1 text-[26px] font-bold leading-tight text-navy-900 sm:text-[32px]">
+              Individual Assignment Submission
+            </h1>
+            <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-700">
+              Submit your Individual Assignment (IA) for Public International Law or International
+              Trade Law. Once your document is received you will get a reference number on screen
+              and by email.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {accepting ? (
+                <Link
+                  href="/submit"
+                  className="inline-flex h-11 items-center rounded bg-navy-900 px-6 text-[15px] font-semibold text-white hover:bg-navy-800"
+                >
+                  Submit your IA
+                </Link>
+              ) : (
+                <span className="inline-flex h-11 items-center rounded bg-ink-300 px-6 text-[15px] font-semibold text-ink-700">
+                  Submissions closed
+                </span>
+              )}
+              <a
+                href="#how-to-submit"
+                className="inline-flex h-11 items-center rounded border border-ink-300 bg-white px-5 font-semibold text-ink-900 hover:bg-ink-50"
               >
-                Submit your IA
-              </Link>
-            ) : (
-              <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                Submissions are currently closed.
-              </p>
-            )}
+                How to submit
+              </a>
+            </div>
+          </div>
+
+          <div className="rounded border border-ink-200 bg-white">
+            <p className="rounded-t border-b border-ink-200 bg-navy-900 px-4 py-2.5 text-sm font-bold text-white">
+              Submission status
+            </p>
+            <div className="space-y-1 px-4 py-4">
+              {!window ? (
+                <p className="text-ink-700">The portal is being set up. Please check back later.</p>
+              ) : accepting ? (
+                <>
+                  <p className="flex items-center gap-2 font-semibold text-emerald-800">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden /> Open
+                  </p>
+                  {window.deadline ? (
+                    <>
+                      <p className="pt-2 text-[13px] text-ink-500">Deadline</p>
+                      <p className="text-lg font-bold text-ink-900">{formatDeadline(window.deadline)}</p>
+                      <p className="text-sm text-ink-600">
+                        {formatDistanceToNowStrict(new Date(window.deadline))} remaining
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-ink-600">No deadline has been announced yet.</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="flex items-center gap-2 font-semibold text-red-800">
+                    <span className="h-2 w-2 rounded-full bg-red-600" aria-hidden /> Closed
+                  </p>
+                  <p className="text-sm text-ink-600">
+                    {!window.accepting && window.reason === "deadline"
+                      ? `The deadline was ${formatDeadline(window.deadline)}.`
+                      : "Submissions have been closed by the course administrator."}
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="mt-12 grid gap-10 md:grid-cols-2">
-          <section>
-            <h2 className="text-[15px] font-semibold text-ink-900">Before you submit</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink-700 marker:text-ink-400">
-              <li>One submission per course. You cannot replace a document once it is submitted.</li>
-              <li>PDF, DOC or DOCX only, up to {maxMb} MB.</li>
-              <li>Have your student ID ready and use an email address you can check.</li>
-              <li>
-                Choose <strong className="font-medium">Regular</strong> or{" "}
-                <strong className="font-medium">Post First Degree (PfD)</strong> to match your
-                programme.
-              </li>
+      {/* Details ------------------------------------------------------------ */}
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-5 px-4 py-8 sm:px-6 lg:grid-cols-3">
+        <Card id="how-to-submit" className="scroll-mt-4 lg:col-span-2">
+          <CardHeader>
+            <CardTitle>How to submit</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="space-y-4">
+              {[
+                ["Choose your course", "Public International Law or International Trade Law."],
+                ["Choose your category", "Regular Student or Post First Degree (PfD)."],
+                ["Enter your details", "Full name, student ID, and an email address you can check."],
+                ["Attach your IA", `One PDF, DOC or DOCX file, up to ${maxMb} MB.`],
+                ["Submit and keep your reference", "e.g. PIL-REG-0001. A copy is emailed to you."],
+              ].map(([title, body], i) => (
+                <li key={title} className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <span>
+                    <span className="block font-semibold text-ink-900">{title}</span>
+                    <span className="block text-ink-600">{body}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+
+        <Card className="self-start">
+          <CardHeader>
+            <CardTitle>Important</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="list-disc space-y-2 pl-5 marker:text-ink-400">
+              <li>You can submit only once per course.</li>
+              <li>A submitted document cannot be replaced, so upload your final version.</li>
+              <li>Submit your own work only. Each submission is time-stamped.</li>
+              <li>Lost your reference or no email? Contact the Assignments Office.</li>
             </ul>
-          </section>
+          </CardContent>
+        </Card>
 
-          <section>
-            <h2 className="text-[15px] font-semibold text-ink-900">Courses</h2>
-            <table className="mt-3 w-full text-[15px]">
-              <tbody className="divide-y divide-ink-200 border-y border-ink-200">
-                {COURSES.map((c) => (
-                  <tr key={c.value}>
-                    <td className="py-2.5 pr-4 text-ink-800">{c.value}</td>
-                    <td className="py-2.5 text-right font-mono text-sm text-ink-500">{c.short}</td>
-                  </tr>
-                ))}
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <CardTitle>Courses and categories</CardTitle>
+          </CardHeader>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px]">
+              <thead>
+                <tr className="border-b border-ink-200 text-left text-xs text-ink-600">
+                  <th className="px-4 py-2 font-semibold">Course</th>
+                  <th className="px-4 py-2 font-semibold">Category</th>
+                  <th className="px-4 py-2 font-semibold">Reference format</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COURSES.flatMap((course) =>
+                  CATEGORIES.filter((c) => c.course === course.value).map((c) => (
+                    <tr key={c.code} className="border-b border-ink-100 last:border-0">
+                      <td className="px-4 py-2.5 text-ink-900">{course.value}</td>
+                      <td className="px-4 py-2.5 text-ink-700">
+                        {c.studentCategory === "PfD" ? "Post First Degree (PfD)" : "Regular Student"}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs text-ink-600">{c.code}-0001</td>
+                    </tr>
+                  )),
+                )}
               </tbody>
             </table>
-            <p className="mt-3 text-sm text-ink-500">
-              Each course has separate Regular and PfD lists, each with its own reference numbers
-              (e.g. <span className="font-mono">PIL-REG-0001</span>).
-            </p>
-          </section>
-        </div>
-      </main>
-
-      <SiteFooter />
-    </div>
+          </div>
+        </Card>
+      </div>
+    </HomeShell>
   );
 }

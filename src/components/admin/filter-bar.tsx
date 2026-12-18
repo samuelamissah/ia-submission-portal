@@ -1,5 +1,5 @@
 const field =
-  "h-10 w-full rounded-md border border-ink-300 bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/20";
+  "h-10 w-full rounded border border-ink-300 bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 focus:border-navy-500 focus:outline-none focus:ring-2 focus:ring-navy-500/20";
 const label = "mb-1 block text-[13px] text-ink-600";
 
 export function FilterBar({
@@ -69,14 +69,14 @@ export function FilterBar({
       <div className="col-span-2 flex gap-2">
         <button
           type="submit"
-          className="h-10 flex-1 rounded-md bg-navy-900 px-4 text-sm font-medium text-white hover:bg-navy-800 sm:flex-none"
+          className="h-10 flex-1 rounded bg-navy-900 px-4 text-sm font-medium text-white hover:bg-navy-800 sm:flex-none"
         >
           Filter
         </button>
         {hasFilters && (
           <a
             href={action}
-            className="inline-flex h-10 items-center rounded-md px-3 text-sm text-ink-600 hover:bg-ink-100 hover:text-ink-900"
+            className="inline-flex h-10 items-center rounded px-3 text-sm text-ink-600 hover:bg-ink-100 hover:text-ink-900"
           >
             Clear
           </a>

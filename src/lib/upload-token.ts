@@ -20,6 +20,7 @@ export interface UploadTokenPayload {
   fileSize: number;
   mimeType: string;
   extension: string;
+  iat?: number; // unix seconds, issue time
   exp: number; // unix seconds
 }
 
@@ -31,11 +32,12 @@ function b64url(input: Buffer | string): string {
   return Buffer.from(input).toString("base64url");
 }
 
-export function signUploadToken(payload: Omit<UploadTokenPayload, "exp">, ttlSeconds = 1800): string {
-  const body: UploadTokenPayload = {
-    ...payload,
-    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
-  };
+export function signUploadToken(
+  payload: Omit<UploadTokenPayload, "exp" | "iat">,
+  ttlSeconds = 1800,
+): string {
+  const now = Math.floor(Date.now() / 1000);
+  const body: UploadTokenPayload = { ...payload, iat: now, exp: now + ttlSeconds };
   const data = b64url(JSON.stringify(body));
   const sig = createHmac("sha256", signingKey()).update(data).digest("base64url");
   return `${data}.${sig}`;

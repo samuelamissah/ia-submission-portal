@@ -121,6 +121,8 @@ export interface FinalizeResult {
 export async function finalizeUpload(input: {
   token: string;
   maxUploadBytes: number;
+  /** ISO deadline; uploads started at or after it are refused. */
+  deadline?: string | null;
   ip: string;
   userAgent: string;
 }): Promise<FinalizeResult> {
@@ -140,6 +142,15 @@ export async function finalizeUpload(input: {
       submission: existing,
       emailStatus: existing.email_status === "sent" ? "sent" : "failed",
     };
+  }
+
+  // Uploads that began before the deadline may finish after it; later ones may not.
+  if (input.deadline) {
+    const started = (payload.iat ?? payload.exp - 1800) * 1000;
+    if (started >= new Date(input.deadline).getTime()) {
+      await removeObject(payload.storagePath);
+      throw new SubmissionError("CLOSED", "The submission deadline has passed.");
+    }
   }
 
   // Verify the object actually exists, its size and its magic bytes.

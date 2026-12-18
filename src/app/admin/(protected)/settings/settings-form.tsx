@@ -1,16 +1,24 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { updateSettingsAction, type SettingsActionResult } from "./actions";
 import type { AppSettings } from "@/lib/settings";
+import { formatDeadline, toDateTimeInputValue } from "@/lib/format";
 
-export function SettingsForm({ settings }: { settings: AppSettings }) {
+export function SettingsForm({
+  settings,
+  deadlinePassed,
+}: {
+  settings: AppSettings;
+  deadlinePassed: boolean;
+}) {
   const [state, formAction, pending] = useActionState<SettingsActionResult | null, FormData>(
     updateSettingsAction,
     null,
   );
+  const deadlineRef = useRef<HTMLInputElement>(null);
 
   return (
     <form action={formAction} className="divide-y divide-ink-100">
@@ -34,6 +42,38 @@ export function SettingsForm({ settings }: { settings: AppSettings }) {
           />
           <span className="relative h-6 w-11 rounded-full bg-ink-300 transition-colors peer-checked:bg-navy-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
         </label>
+      </div>
+
+      <div className="py-5">
+        <Label htmlFor="submissionDeadline">Deadline (Ghana time, GMT)</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            ref={deadlineRef}
+            id="submissionDeadline"
+            name="submissionDeadline"
+            type="datetime-local"
+            defaultValue={toDateTimeInputValue(settings.submissionDeadline)}
+            className="max-w-[240px]"
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (deadlineRef.current) deadlineRef.current.value = "";
+            }}
+          >
+            No deadline
+          </Button>
+        </div>
+        <p className="mt-1.5 text-[13px] text-ink-500">
+          {settings.submissionDeadline
+            ? deadlinePassed
+              ? `The deadline (${formatDeadline(settings.submissionDeadline)}) has passed, so submissions are closed. Set a later time to reopen.`
+              : `Submissions close automatically at ${formatDeadline(settings.submissionDeadline)}.`
+            : "Optional. Submissions close automatically at this time. Leave empty for no deadline."}{" "}
+          Students who started uploading before the deadline can still finish.
+        </p>
       </div>
 
       <div className="py-5">

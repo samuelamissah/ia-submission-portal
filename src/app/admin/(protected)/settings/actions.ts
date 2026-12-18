@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { updateSettings } from "@/lib/settings";
 import { recordAudit } from "@/lib/audit";
+import { formatDeadline } from "@/lib/format";
 
 export interface SettingsActionResult {
   ok: boolean;
@@ -21,6 +22,13 @@ const schema = z.object({
     .min(1, "Minimum upload size is 1 MB.")
     .max(200, "Maximum configurable upload size is 200 MB."),
   confirmationEmailNote: z.string().max(500, "Note must be 500 characters or fewer.").default(""),
+  // <input type="datetime-local"> gives "yyyy-mm-ddThh:mm" with no zone. Deadlines
+  // are entered in Ghana time, which is GMT, so the value is read as UTC.
+  submissionDeadline: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v), "Enter a valid date and time.")
+    .transform((v) => (v === "" ? null : new Date(`${v}:00Z`).toISOString())),
 });
 
 export async function updateSettingsAction(
@@ -33,6 +41,7 @@ export async function updateSettingsAction(
     submissionsOpen: formData.get("submissionsOpen") ?? "false",
     maxUploadMb: formData.get("maxUploadMb"),
     confirmationEmailNote: formData.get("confirmationEmailNote") ?? "",
+    submissionDeadline: formData.get("submissionDeadline") ?? "",
   });
 
   if (!parsed.success) {
@@ -59,11 +68,16 @@ export async function updateSettingsAction(
   revalidatePath("/admin/settings");
   revalidatePath("/admin");
   revalidatePath("/submit");
+  revalidatePath("/");
 
-  return {
-    ok: true,
-    message: parsed.data.submissionsOpen
-      ? "Settings saved. Submissions are open."
-      : "Settings saved. New submissions are now closed.",
-  };
+  const { submissionsOpen, submissionDeadline } = parsed.data;
+  let message = "Saved. Submissions are closed.";
+  if (submissionsOpen && !submissionDeadline) message = "Saved. Submissions are open with no deadline.";
+  else if (submissionsOpen && submissionDeadline) {
+    message =
+      new Date(submissionDeadline).getTime() <= Date.now()
+        ? `Saved. The deadline (${formatDeadline(submissionDeadline)}) is in the past, so submissions are closed.`
+        : `Saved. Submissions close ${formatDeadline(submissionDeadline)}.`;
+  }
+  return { ok: true, message };
 }

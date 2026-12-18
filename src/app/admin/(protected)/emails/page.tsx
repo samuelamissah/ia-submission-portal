@@ -26,11 +26,11 @@ export default async function EmailDeliveryPage() {
 
       <div className="mt-8">
         {failures.length === 0 ? (
-          <p className="rounded-lg border border-ink-200 bg-white px-5 py-8 text-center text-sm text-ink-600">
+          <p className="rounded border border-ink-200 bg-white px-5 py-8 text-center text-sm text-ink-600">
             Nothing to resend — every confirmation email has been delivered.
           </p>
         ) : (
-          <ul className="divide-y divide-ink-100 rounded-lg border border-ink-200 bg-white">
+          <ul className="divide-y divide-ink-100 rounded border border-ink-200 bg-white">
             {failures.map((log) => {
               const submission = log.submissions;
               const category = submission ? CATEGORY_BY_CODE[submission.category_code] : undefined;
@@ -60,7 +60,7 @@ export default async function EmailDeliveryPage() {
                       {formatDateTime(log.last_attempt_at ?? log.created_at)}
                     </p>
                     {log.error_message && (
-                      <p className="break-words font-mono text-xs text-red-700">{log.error_message}</p>
+                      <p className="wrap-break-word font-mono text-xs text-red-700">{log.error_message}</p>
                     )}
                   </div>
                   <div className="shrink-0">

@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/admin/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { getSettings } from "@/lib/settings";
+import { getSettings, submissionWindow } from "@/lib/settings";
 import { verifySmtp } from "@/lib/email";
 import { SettingsForm } from "./settings-form";
 
@@ -20,7 +20,13 @@ export default async function SettingsPage() {
           <CardTitle>Submissions</CardTitle>
         </CardHeader>
         <CardContent>
-          <SettingsForm settings={settings} />
+          <SettingsForm
+            settings={settings}
+            deadlinePassed={(() => {
+              const w = submissionWindow(settings);
+              return !w.accepting && w.reason === "deadline";
+            })()}
+          />
         </CardContent>
       </Card>
 
@@ -39,7 +45,7 @@ export default async function SettingsPage() {
                 <code className="text-ink-800">SMTP_*</code> values in the environment and restart the app.
               </p>
               {smtp.error && (
-                <p className="break-words rounded-md bg-red-50 px-3 py-2 font-mono text-xs text-red-800">
+                <p className="wrap-break-word rounded bg-red-50 px-3 py-2 font-mono text-xs text-red-800">
                   {smtp.error}
                 </p>
               )}

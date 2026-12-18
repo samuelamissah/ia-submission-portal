@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
     const result = await finalizeUpload({
       token: body.token,
       maxUploadBytes: settings.maxUploadMb * 1024 * 1024,
+      deadline: settings.submissionDeadline,
       ip,
       userAgent: request.headers.get("user-agent") ?? "",
     });
