@@ -116,7 +116,7 @@ export function renderConfirmationEmail(data: ConfirmationEmailData): {
               <td style="padding:24px;">
                 <p style="margin:0 0 12px;font-size:15px;">Dear ${esc(data.fullName)},</p>
                 <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">
-                  Your Individual Assignment for <strong>${esc(data.course)}</strong> has been received.
+                  Your Interim Assessment (IA) for <strong>${esc(data.course)}</strong> has been received.
                   Please keep your reference number: <strong>${esc(data.reference)}</strong>.
                 </p>
                 ${
@@ -148,7 +148,7 @@ export function renderConfirmationEmail(data: ConfirmationEmailData): {
   const text = [
     `Dear ${data.fullName},`,
     ``,
-    `Your Individual Assignment for ${data.course} has been received.`,
+    `Your Interim Assessment (IA) for ${data.course} has been received.`,
     `Please keep your reference number: ${data.reference}`,
     ...(data.replacesReference
       ? [``, `This replaces your earlier submission ${data.replacesReference}, which will no longer be marked.`]

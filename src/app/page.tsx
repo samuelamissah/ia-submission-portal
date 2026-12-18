@@ -23,12 +23,12 @@ export default async function HomePage() {
           <div>
             <p className="text-sm font-semibold text-navy-700">Faculty of Law</p>
             <h1 className="mt-1 text-[26px] font-bold leading-tight text-navy-900 sm:text-[32px]">
-              Individual Assignment Submission
+              Interim Assessment Submission
             </h1>
             <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-700">
-              Submit your Individual Assignment (IA) for Public International Law or International
-              Trade Law. Once your document is received you will get a reference number on screen
-              and by email.
+              Submit your Interim Assessment (IA) for Public International Law or International
+              Trade Law as a PDF or Word document. As soon as it is received you get a reference
+              number on screen and by email. Keep it as your proof of submission.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               {accepting ? (

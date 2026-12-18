@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     template: "%s · IA Submission Portal",
   },
   description:
-    "Individual Assignment submissions for Public International Law and International Trade Law.",
+    "Submit your Interim Assessment (IA) for Public International Law or International Trade Law at the University of Ghana Faculty of Law. Upload a PDF or Word document and receive a reference number by email.",
   robots: { index: false, follow: false },
 };
 
