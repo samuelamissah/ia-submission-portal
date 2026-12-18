@@ -20,6 +20,8 @@ export interface UploadTokenPayload {
   fileSize: number;
   mimeType: string;
   extension: string;
+  /** Student ticked "replace my earlier submission". */
+  replacePrevious?: boolean;
   iat?: number; // unix seconds, issue time
   exp: number; // unix seconds
 }

@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
           originalFilename: result.submission.original_filename,
           createdAt: result.submission.created_at,
         },
+        replacedReference: result.replaced?.reference ?? null,
         emailStatus: result.emailStatus,
       },
       { status: 201 },

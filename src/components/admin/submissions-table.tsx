@@ -51,7 +51,10 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
           <li key={row.id} className="px-4 py-3.5">
             <div className="flex items-start justify-between gap-3">
               <Link href={`/admin/submission/${row.id}`} className="min-w-0">
-                <p className="truncate font-medium text-ink-900">{row.student_name}</p>
+                <p className="truncate font-medium text-ink-900">
+                  {row.student_name}
+                  {row.status === "replaced" && <span className="ml-2 text-xs text-ink-500">(replaced)</span>}
+                </p>
                 <p className="font-mono text-xs text-ink-500">{row.reference}</p>
               </Link>
               <EmailBadge status={row.email_status} />
@@ -90,7 +93,10 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className="border-b border-ink-100 last:border-0 hover:bg-ink-50">
+              <tr
+                key={row.id}
+                className={`border-b border-ink-100 last:border-0 hover:bg-ink-50 ${row.status === "replaced" ? "opacity-60" : ""}`}
+              >
                 <td className="whitespace-nowrap px-4 py-2.5">
                   <Link
                     href={`/admin/submission/${row.id}`}
@@ -100,7 +106,14 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
                   </Link>
                 </td>
                 <td className="px-4 py-2.5">
-                  <p className="text-ink-900">{row.student_name}</p>
+                  <p className="text-ink-900">
+                    {row.student_name}
+                    {row.status === "replaced" && (
+                      <Badge tone="neutral" className="ml-2 align-middle">
+                        Replaced
+                      </Badge>
+                    )}
+                  </p>
                   <p className="text-xs text-ink-500">
                     {row.student_id}
                     {row.student_category === "PfD" ? " · PfD" : ""}

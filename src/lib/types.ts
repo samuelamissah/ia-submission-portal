@@ -19,7 +19,11 @@ export interface Submission {
   storage_path: string;
   file_size: number;
   mime_type: string;
-  status: "received" | "withdrawn";
+  /** "replaced" = superseded by a later submission from the same student for the same course. */
+  status: "received" | "withdrawn" | "replaced";
+  /** The submission that replaced this one (when status is "replaced"). */
+  replaced_by?: string | null;
+  replaced_at?: string | null;
   email_status: EmailStatus;
   ip_address: string | null;
   user_agent: string | null;

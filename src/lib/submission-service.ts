@@ -7,6 +7,12 @@ import { normalizeStudentId } from "./utils";
 import type { SubmissionFields } from "./validation";
 import type { Submission } from "./types";
 
+export const DUPLICATE_MESSAGE =
+  "This Student ID has already submitted for this course. To send a new document, replace the earlier submission below.";
+
+export const REFERENCE_MISMATCH_MESSAGE =
+  "That reference does not match the earlier submission for this Student ID and course. It is in your confirmation email (for example PIL-REG-0012). If you cannot find it, contact the Assignments Office.";
+
 export class SubmissionError extends Error {
   code: "VALIDATION" | "DUPLICATE" | "CLOSED" | "STORAGE" | "DB" | "CONFIG" | "EXPIRED";
   field?: string;
@@ -17,16 +23,31 @@ export class SubmissionError extends Error {
   }
 }
 
-/** Early duplicate check so we don't waste an upload (DB constraint is authoritative). */
-export async function isDuplicate(studentIdNormalized: string, course: string): Promise<boolean> {
+/** The student's current (not replaced) submission for a course, if any. */
+export async function findActiveSubmission(
+  studentIdNormalized: string,
+  course: string,
+): Promise<{ id: string; reference: string } | null> {
   const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("submissions")
-    .select("id")
+    .select("id, reference")
     .eq("student_id_normalized", studentIdNormalized)
     .eq("course", course)
+    .eq("status", "received")
     .maybeSingle();
-  return Boolean(data);
+  return (data as { id: string; reference: string } | null) ?? null;
+}
+
+/** Normalise a typed reference: "pil-reg-12 " → "PIL-REG-12". */
+export function normalizeReference(value: string): string {
+  return value.trim().toUpperCase().replace(/\s+/g, "");
+}
+
+/** Compare references, ignoring case, spaces and leading zeros in the number. */
+export function referencesMatch(typed: string, actual: string): boolean {
+  const strip = (r: string) => normalizeReference(r).replace(/-0+(\d)/g, "-$1");
+  return typed.trim() !== "" && strip(typed) === strip(actual);
 }
 
 export interface InitUploadInput {
@@ -35,6 +56,10 @@ export interface InitUploadInput {
   fileSize: number;
   fileType: string;
   maxUploadBytes: number;
+  /** Student ticked "replace my earlier submission for this course". */
+  replacePrevious?: boolean;
+  /** Reference of the earlier submission — proof the replacer owns it. */
+  previousReference?: string;
 }
 
 export interface InitUploadResult {
@@ -51,7 +76,8 @@ export interface InitUploadResult {
  * No database row is created yet.
  */
 export async function initUpload(input: InitUploadInput): Promise<InitUploadResult> {
-  const { fields, fileName, fileSize, fileType, maxUploadBytes } = input;
+  const { fields, fileName, fileSize, fileType, maxUploadBytes, previousReference = "" } = input;
+  let replacePrevious = input.replacePrevious === true;
 
   const category = resolveCategory(fields.course, fields.studentCategory);
   if (!category) {
@@ -64,12 +90,15 @@ export async function initUpload(input: InitUploadInput): Promise<InitUploadResu
   }
 
   const studentIdNormalized = normalizeStudentId(fields.studentId);
-  if (await isDuplicate(studentIdNormalized, category.course)) {
-    throw new SubmissionError(
-      "DUPLICATE",
-      "A submission already exists for this Student ID on this course. Duplicate submissions are not permitted.",
-      "studentId",
-    );
+  const active = await findActiveSubmission(studentIdNormalized, category.course);
+  if (!active) {
+    // Nothing to replace: treat as a first submission.
+    replacePrevious = false;
+  } else if (!replacePrevious) {
+    throw new SubmissionError("DUPLICATE", DUPLICATE_MESSAGE, "replacePrevious");
+  } else if (!referencesMatch(previousReference, active.reference)) {
+    // Knowing someone's Student ID is not enough to overwrite their work.
+    throw new SubmissionError("VALIDATION", REFERENCE_MISMATCH_MESSAGE, "previousReference");
   }
 
   const supabase = createSupabaseAdminClient();
@@ -96,6 +125,7 @@ export async function initUpload(input: InitUploadInput): Promise<InitUploadResu
     fileSize,
     mimeType: meta.mimeType!,
     extension: meta.extension!,
+    replacePrevious,
   });
 
   return {
@@ -110,6 +140,8 @@ export async function initUpload(input: InitUploadInput): Promise<InitUploadResu
 
 export interface FinalizeResult {
   submission: Submission;
+  /** The earlier submission this one replaced, if any. */
+  replaced?: Submission | null;
   emailStatus: "sent" | "failed";
   emailError?: string;
 }
@@ -140,6 +172,7 @@ export async function finalizeUpload(input: {
   if (existing) {
     return {
       submission: existing,
+      replaced: payload.replacePrevious ? await findReplacedBy(existing.id) : null,
       emailStatus: existing.email_status === "sent" ? "sent" : "failed",
     };
   }
@@ -180,6 +213,7 @@ export async function finalizeUpload(input: {
       p_mime_type: payload.mimeType,
       p_ip_address: input.ip,
       p_user_agent: input.userAgent,
+      p_replace: payload.replacePrevious === true,
     });
 
     if (error) {
@@ -191,17 +225,14 @@ export async function finalizeUpload(input: {
         if (winner) {
           return {
             submission: winner,
+            replaced: payload.replacePrevious ? await findReplacedBy(winner.id) : null,
             emailStatus: winner.email_status === "sent" ? "sent" : "failed",
           };
         }
       }
       await removeObject(payload.storagePath);
       if (msg.includes("DUPLICATE_SUBMISSION")) {
-        throw new SubmissionError(
-          "DUPLICATE",
-          "A submission already exists for this Student ID on this course. Duplicate submissions are not permitted.",
-          "studentId",
-        );
+        throw new SubmissionError("DUPLICATE", DUPLICATE_MESSAGE, "replacePrevious");
       }
       if (msg.includes("SUBMISSIONS_CLOSED")) {
         throw new SubmissionError("CLOSED", "Submissions are currently closed. Please contact your course administrator.");
@@ -218,10 +249,12 @@ export async function finalizeUpload(input: {
     throw new SubmissionError("DB", "Your submission could not be saved. Please try again.");
   }
 
-  const outcome = await deliverConfirmationEmail(created);
+  const replaced = payload.replacePrevious ? await findReplacedBy(created.id) : null;
+  const outcome = await deliverConfirmationEmail(created, replaced);
 
   return {
     submission: created,
+    replaced,
     emailStatus: outcome.status,
     emailError: outcome.error,
   };
@@ -279,6 +312,17 @@ async function verifyStoredObject(
   }
 
   return { ok: true, size: Number.isFinite(size) ? size : 0 };
+}
+
+/** The submission that was marked replaced by `newId`, if any. */
+async function findReplacedBy(newId: string): Promise<Submission | null> {
+  const supabase = createSupabaseAdminClient();
+  const { data } = await supabase
+    .from("submissions")
+    .select("*")
+    .eq("replaced_by", newId)
+    .maybeSingle();
+  return (data as Submission | null) ?? null;
 }
 
 /** Look up a submission by its (unique, random) storage path. */

@@ -2,6 +2,7 @@ import { createSupabaseAdminClient } from "./supabase/admin";
 import {
   buildEmailSubject,
   sendConfirmationEmail,
+  sendReplacementNotice,
   type ConfirmationEmailData,
 } from "./email";
 import type { Submission } from "./types";
@@ -11,8 +12,9 @@ export interface DeliveryOutcome {
   error?: string;
 }
 
-function toEmailData(submission: Submission): ConfirmationEmailData {
+function toEmailData(submission: Submission, replacesReference?: string): ConfirmationEmailData {
   return {
+    replacesReference,
     fullName: submission.student_name,
     studentId: submission.student_id,
     course: submission.course,
@@ -31,8 +33,21 @@ function toEmailData(submission: Submission): ConfirmationEmailData {
  */
 export async function deliverConfirmationEmail(
   submission: Submission,
+  /** Passed only on the first delivery of a replacement; triggers the notice to the old address. */
+  justReplaced?: Submission | null,
 ): Promise<DeliveryOutcome> {
   const supabase = createSupabaseAdminClient();
+
+  // On resends, still mention which submission this one replaced.
+  let replaced = justReplaced ?? null;
+  if (!replaced) {
+    const { data } = await supabase
+      .from("submissions")
+      .select("*")
+      .eq("replaced_by", submission.id)
+      .maybeSingle();
+    replaced = (data as Submission | null) ?? null;
+  }
 
   // Find the most recent log entry for this submission, creating one if needed.
   const { data: existing } = await supabase
@@ -52,7 +67,7 @@ export async function deliverConfirmationEmail(
       .insert({
         submission_id: submission.id,
         recipient: submission.student_email,
-        subject: buildEmailSubject(submission.course),
+        subject: buildEmailSubject(submission.course, submission.reference),
         status: "pending",
         attempts: 0,
       })
@@ -69,8 +84,23 @@ export async function deliverConfirmationEmail(
   try {
     const { messageId } = await sendConfirmationEmail(
       submission.student_email,
-      toEmailData(submission),
+      toEmailData(submission, replaced?.reference),
     );
+
+    // If the earlier submission used a different address, tell that address too,
+    // so a student always learns if their work was replaced.
+    if (
+      justReplaced &&
+      justReplaced.student_email.trim().toLowerCase() !== submission.student_email.trim().toLowerCase()
+    ) {
+      await sendReplacementNotice(justReplaced.student_email, {
+        fullName: justReplaced.student_name,
+        course: submission.course,
+        oldReference: justReplaced.reference,
+        newReference: submission.reference,
+        replacedAt: new Date(submission.created_at),
+      }).catch((err) => console.error("Replacement notice failed:", err));
+    }
 
     await supabase
       .from("email_delivery_logs")

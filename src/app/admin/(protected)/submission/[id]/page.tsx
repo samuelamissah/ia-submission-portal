@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RetryEmailButton } from "@/components/admin/retry-email-button";
-import { getSubmission, getSubmissionEmailLogs } from "@/lib/queries";
+import { getReplacementLinks, getSubmission, getSubmissionEmailLogs } from "@/lib/queries";
+import { Alert } from "@/components/ui/alert";
 import { CATEGORY_BY_CODE } from "@/lib/constants";
 import { formatBytes, getExtension } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
@@ -19,7 +20,10 @@ export default async function SubmissionDetailPage({
   const submission = await getSubmission(id);
   if (!submission) notFound();
 
-  const logs = await getSubmissionEmailLogs(submission.id);
+  const [logs, links] = await Promise.all([
+    getSubmissionEmailLogs(submission.id),
+    getReplacementLinks(submission),
+  ]);
   const isPdf = getExtension(submission.original_filename) === "pdf";
   const category = CATEGORY_BY_CODE[submission.category_code];
 
@@ -58,6 +62,37 @@ export default async function SubmissionDetailPage({
           </a>
         </div>
       </div>
+
+      {submission.status === "replaced" && (
+        <Alert variant="warning" title="Replaced by the student" className="mb-5">
+          {links.replacedBy ? (
+            <>
+              Replaced by{" "}
+              <Link href={`/admin/submission/${links.replacedBy.id}`} className="font-semibold underline">
+                {links.replacedBy.reference}
+              </Link>{" "}
+              on {formatDateTime(submission.replaced_at ?? links.replacedBy.created_at)} (GMT).
+            </>
+          ) : (
+            "A later submission replaced this one."
+          )}{" "}
+          It is not included in downloads, exports or statistics.
+        </Alert>
+      )}
+      {links.replaces.length > 0 && (
+        <Alert variant="info" className="mb-5">
+          This submission replaces{" "}
+          {links.replaces.map((r, i) => (
+            <span key={r.id}>
+              {i > 0 && ", "}
+              <Link href={`/admin/submission/${r.id}`} className="font-semibold underline">
+                {r.reference}
+              </Link>
+            </span>
+          ))}
+          .
+        </Alert>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">

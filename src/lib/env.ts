@@ -26,10 +26,13 @@ const serverSchema = z.object({
   SMTP_FROM_NAME: z.string().default("IA Submission Portal"),
   SMTP_FROM_EMAIL: z.string().email("SMTP_FROM_EMAIL must be a valid email"),
   ADMIN_NOTIFICATION_EMAIL: z.string().email().optional().or(z.literal("")),
+  SMTP_REPLY_TO: z.string().email("SMTP_REPLY_TO must be a valid email").optional().or(z.literal("")),
 
   MAX_UPLOAD_MB: z.coerce.number().int().positive().default(DEFAULT_MAX_UPLOAD_MB),
   RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().positive().default(600),
-  RATE_LIMIT_MAX_SUBMISSIONS: z.coerce.number().int().positive().default(5),
+  // Per IP address. Many students share one campus Wi-Fi address, so keep this high;
+  // a separate per-Student-ID limit (10 an hour) stops targeted abuse.
+  RATE_LIMIT_MAX_SUBMISSIONS: z.coerce.number().int().positive().default(60),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;

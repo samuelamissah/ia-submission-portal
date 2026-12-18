@@ -30,12 +30,14 @@ export default async function CategorySubmissionsPage({
   const dateFrom = first(sp.from);
   const dateTo = first(sp.to);
   const page = Math.max(1, Number(first(sp.page) ?? 1) || 1);
+  const showReplaced = first(sp.replaced) === "1";
 
   const { rows, count, totalPages } = await listSubmissions({
     categoryCode: category.code,
     query,
     dateFrom,
     dateTo,
+    includeReplaced: showReplaced,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -78,13 +80,37 @@ export default async function CategorySubmissionsPage({
 
       <FilterBar action={basePath} query={query} dateFrom={dateFrom} dateTo={dateTo} />
 
+      <p className="mb-3 text-[13px] text-ink-600">
+        {showReplaced ? (
+          <>
+            Showing replaced submissions too (greyed out; never downloaded).{" "}
+            <a
+              href={`${basePath}?${new URLSearchParams(filters)}`}
+              className="font-semibold text-navy-900 underline-offset-2 hover:underline"
+            >
+              Hide replaced
+            </a>
+          </>
+        ) : (
+          <>
+            Showing each student&apos;s current submission.{" "}
+            <a
+              href={`${basePath}?${new URLSearchParams({ ...filters, replaced: "1" })}`}
+              className="font-semibold text-navy-900 underline-offset-2 hover:underline"
+            >
+              Show replaced submissions
+            </a>
+          </>
+        )}
+      </p>
+
       <SubmissionsTable rows={rows} />
 
       <Pagination
         basePath={basePath}
         page={page}
         totalPages={totalPages}
-        params={{ q: query, from: dateFrom, to: dateTo }}
+        params={{ q: query, from: dateFrom, to: dateTo, replaced: showReplaced ? "1" : undefined }}
       />
 
       {filtered && (

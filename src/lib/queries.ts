@@ -10,6 +10,8 @@ export interface ListParams {
   dateFrom?: string; // yyyy-mm-dd
   dateTo?: string; // yyyy-mm-dd
   emailStatus?: string;
+  /** Include submissions that a later submission replaced (default: hide them). */
+  includeReplaced?: boolean;
   page?: number;
   pageSize?: number;
 }
@@ -41,6 +43,7 @@ export async function listSubmissions(params: ListParams): Promise<ListResult> {
     .order("created_at", { ascending: false })
     .range(from, to);
 
+  if (!params.includeReplaced) q = q.neq("status", "replaced");
   if (params.categoryCode) q = q.eq("category_code", params.categoryCode);
   if (params.course) q = q.eq("course", params.course);
   if (params.studentCategory) q = q.eq("student_category", params.studentCategory);
@@ -80,11 +83,33 @@ export async function getSubmission(id: string): Promise<Submission | null> {
   return (data as Submission) ?? null;
 }
 
+/** Submissions linked by replacement: the one that replaced this, and those this replaced. */
+export async function getReplacementLinks(
+  submission: Submission,
+): Promise<{ replacedBy: Submission | null; replaces: Submission[] }> {
+  const supabase = createSupabaseAdminClient();
+  const [byRes, replacesRes] = await Promise.all([
+    submission.replaced_by
+      ? supabase.from("submissions").select("*").eq("id", submission.replaced_by).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("submissions")
+      .select("*")
+      .eq("replaced_by", submission.id)
+      .order("created_at", { ascending: false }),
+  ]);
+  return {
+    replacedBy: (byRes.data as Submission | null) ?? null,
+    replaces: (replacesRes.data ?? []) as Submission[],
+  };
+}
+
 export async function getRecentSubmissions(limit = 6): Promise<Submission[]> {
   const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("submissions")
     .select("*")
+    .neq("status", "replaced")
     .order("created_at", { ascending: false })
     .limit(limit);
   return (data ?? []) as Submission[];
@@ -99,7 +124,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   };
 
   function baseQuery() {
-    return supabase.from("submissions").select("*", { count: "exact", head: true });
+    // Statistics count only current submissions, not ones a student replaced.
+    return supabase
+      .from("submissions")
+      .select("*", { count: "exact", head: true })
+      .neq("status", "replaced");
   }
 
   const [total, pil, itl, regular, pfd, emailFailed, ...perCategory] = await Promise.all([
@@ -157,7 +186,12 @@ export async function listForExport(params: {
   dateTo?: string;
 }): Promise<Submission[]> {
   const supabase = createSupabaseAdminClient();
-  let q = supabase.from("submissions").select("*").order("created_at", { ascending: true });
+  // Downloads and exports include only each student's current submission.
+  let q = supabase
+    .from("submissions")
+    .select("*")
+    .neq("status", "replaced")
+    .order("created_at", { ascending: true });
 
   if (params.categoryCode) q = q.eq("category_code", params.categoryCode);
   if (params.course) q = q.eq("course", params.course);

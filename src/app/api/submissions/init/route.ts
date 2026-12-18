@@ -4,7 +4,9 @@ import { getSettings, submissionWindow } from "@/lib/settings";
 import { formatDeadline } from "@/lib/format";
 import { submissionFieldsSchema, fieldErrors } from "@/lib/validation";
 import { initUpload } from "@/lib/submission-service";
-import { getClientIp, rateLimit } from "@/lib/security";
+import { getClientIp } from "@/lib/security";
+import { sharedRateLimit, STUDENT_ID_LIMIT, tooManyMessage } from "@/lib/rate-limit";
+import { normalizeStudentId } from "@/lib/utils";
 import { submissionErrorResponse } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -15,19 +17,13 @@ export async function POST(request: NextRequest) {
     const env = getServerEnv();
     const ip = getClientIp(request.headers);
 
-    const limit = rateLimit(
-      `submit:${ip}`,
+    // Per IP. Kept generous: many students share one campus Wi-Fi address.
+    const limit = await sharedRateLimit(
+      `ip:${ip}`,
       env.RATE_LIMIT_MAX_SUBMISSIONS,
       env.RATE_LIMIT_WINDOW_SECONDS,
     );
-    if (!limit.allowed) {
-      return NextResponse.json(
-        {
-          error: `Too many submission attempts. Please try again in ${limit.retryAfterSeconds} seconds.`,
-        },
-        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
-      );
-    }
+    if (!limit.allowed) return tooMany(limit.retryAfterSeconds);
 
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) {
@@ -44,6 +40,14 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json({ errors: fieldErrors(parsed.error) }, { status: 400 });
     }
+
+    // Per student ID, whatever the network.
+    const idLimit = await sharedRateLimit(
+      `sid:${normalizeStudentId(parsed.data.studentId)}`,
+      STUDENT_ID_LIMIT.max,
+      STUDENT_ID_LIMIT.windowSeconds,
+    );
+    if (!idLimit.allowed) return tooMany(idLimit.retryAfterSeconds);
 
     const settings = await getSettings();
     const window = submissionWindow(settings);
@@ -66,6 +70,8 @@ export async function POST(request: NextRequest) {
       fileSize: Number(body.fileSize ?? 0),
       fileType: String(body.fileType ?? ""),
       maxUploadBytes: settings.maxUploadMb * 1024 * 1024,
+      replacePrevious: body.replacePrevious === true,
+      previousReference: typeof body.previousReference === "string" ? body.previousReference : "",
     });
 
     return NextResponse.json({
@@ -78,4 +84,11 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     return submissionErrorResponse(err);
   }
+}
+
+function tooMany(retryAfterSeconds: number) {
+  return NextResponse.json(
+    { error: tooManyMessage(retryAfterSeconds), code: "RATE_LIMIT" },
+    { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } },
+  );
 }

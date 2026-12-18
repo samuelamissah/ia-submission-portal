@@ -14,7 +14,7 @@ import { submissionFieldsSchema, fieldErrors } from "@/lib/validation";
 import { putWithProgress } from "@/lib/client-upload";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { publicEnv } from "@/lib/env";
-import { cn, formatBytes, getExtension } from "@/lib/utils";
+import { cn, formatBytes, getExtension, normalizeStudentId } from "@/lib/utils";
 
 interface SuccessInfo {
   reference: string;
@@ -26,6 +26,7 @@ interface SuccessInfo {
   originalFilename: string;
   createdAt: string;
   emailStatus: "sent" | "failed";
+  replacedReference: string | null;
 }
 
 type Stage = "idle" | "working" | "success";
@@ -38,6 +39,13 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
   const [studentCategory, setStudentCategory] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [replacePrevious, setReplacePrevious] = useState(false);
+  const [previousReference, setPreviousReference] = useState("");
+  // Set when the server says this Student ID already submitted for this course.
+  const [duplicateKey, setDuplicateKey] = useState<string | null>(null);
+  const replaceBoxRef = useRef<HTMLDivElement>(null);
+  const currentKey = `${normalizeStudentId(studentId)}|${course}`;
+  const showReplace = duplicateKey !== null && duplicateKey === currentKey;
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
@@ -126,6 +134,19 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
       setErrors((e) => ({ ...e, document: "Please attach your IA document." }));
       return;
     }
+    if (showReplace && !replacePrevious) {
+      setErrors((e) => ({ ...e, replacePrevious: "required" }));
+      replaceBoxRef.current?.focus();
+      return;
+    }
+    if (showReplace && replacePrevious && !previousReference.trim()) {
+      setErrors((e) => ({
+        ...e,
+        previousReference: "Enter the reference from your earlier confirmation email.",
+      }));
+      document.getElementById("previousReference")?.focus();
+      return;
+    }
     setErrors({});
 
     try {
@@ -141,14 +162,26 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
           fileName: file.name,
           fileSize: file.size,
           fileType: file.type,
+          replacePrevious: showReplace && replacePrevious,
+          previousReference: showReplace && replacePrevious ? previousReference : "",
         }),
       });
       const initData = await initRes.json();
       if (!initRes.ok) {
-        if (initData.errors) setErrors(initData.errors);
-        if (initData.errors?.studentId) setGeneralError(initData.error ?? null);
-        else setGeneralError(initData.error ?? "Your submission could not be started.");
         setStage("idle");
+        if (initData.code === "DUPLICATE" || initData.errors?.previousReference) {
+          // Not a failure: show the replace option instead of a red error.
+          setDuplicateKey(currentKey);
+          if (initData.errors) setErrors(initData.errors);
+          setGeneralError(null);
+          requestAnimationFrame(() => {
+            replaceBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            replaceBoxRef.current?.focus({ preventScroll: true });
+          });
+          return;
+        }
+        if (initData.errors) setErrors(initData.errors);
+        setGeneralError(initData.error ?? "Your submission could not be started.");
         return;
       }
 
@@ -179,6 +212,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
         originalFilename: completeData.submission.originalFilename,
         createdAt: completeData.submission.createdAt,
         emailStatus: completeData.emailStatus,
+        replacedReference: completeData.replacedReference ?? null,
       });
       setStage("success");
     } catch (err) {
@@ -198,6 +232,9 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
     setCourse("");
     setStudentCategory("");
     setFile(null);
+    setReplacePrevious(false);
+    setPreviousReference("");
+    setDuplicateKey(null);
     setErrors({});
     setGeneralError(null);
     setProgress(0);
@@ -355,6 +392,69 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
         <FieldError>{errors.document}</FieldError>
       </fieldset>
 
+      {showReplace && (
+        <div
+          ref={replaceBoxRef}
+          tabIndex={-1}
+          className="rounded border border-l-4 border-amber-500 bg-amber-50 px-4 py-4 outline-none"
+          role="group"
+          aria-labelledby="replace-heading"
+        >
+          <p id="replace-heading" className="font-bold text-ink-900">
+            You have already submitted for {course}
+          </p>
+          <p className="mt-1 text-[13px] text-ink-700">
+            Student ID <strong>{studentId.trim()}</strong> already has a submission for this course.
+            You can replace it with the document above. Only your newest document will be marked.
+          </p>
+
+          <label className="mt-3 flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={replacePrevious}
+              onChange={(e) => {
+                setReplacePrevious(e.target.checked);
+                setErrors((er) => ({ ...er, replacePrevious: "" }));
+              }}
+              disabled={busy}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-navy-800"
+            />
+            <span className="font-semibold text-ink-900">
+              Replace my earlier submission. The earlier one will be ignored.
+            </span>
+          </label>
+          {errors.replacePrevious && !replacePrevious && (
+            <p className="mt-2 text-[13px] font-semibold text-amber-900">
+              Tick the box to replace your earlier submission, or change the Student ID or course.
+            </p>
+          )}
+
+          {replacePrevious && (
+            <div className="mt-3 max-w-xs">
+              <Label htmlFor="previousReference" required>
+                Reference of your earlier submission
+              </Label>
+              <Input
+                id="previousReference"
+                value={previousReference}
+                onChange={(e) => {
+                  setPreviousReference(e.target.value);
+                  setErrors((er) => ({ ...er, previousReference: "" }));
+                }}
+                placeholder="e.g. PIL-REG-0012"
+                autoComplete="off"
+                spellCheck={false}
+                required
+                aria-invalid={Boolean(errors.previousReference)}
+                disabled={busy}
+              />
+              <FieldHint>It is in the confirmation email you received.</FieldHint>
+              <FieldError>{errors.previousReference}</FieldError>
+            </div>
+          )}
+        </div>
+      )}
+
       {busy && (
         <div aria-live="polite">
           <div className="flex items-center justify-between text-sm text-ink-700">
@@ -459,9 +559,19 @@ function SuccessScreen({ info, onReset }: { info: SuccessInfo; onReset: () => vo
         <DetailRow label="Received" value={new Date(info.createdAt).toUTCString()} />
       </dl>
 
+      {info.replacedReference && (
+        <Alert variant="info" className="mt-6">
+          This replaces your earlier submission <strong>{info.replacedReference}</strong>, which
+          will no longer be marked.
+        </Alert>
+      )}
+
       <div className="mt-6">
         {info.emailStatus === "sent" ? (
-          <Alert variant="success">A confirmation has been emailed to {info.studentEmail}.</Alert>
+          <Alert variant="success" title={`A confirmation has been emailed to ${info.studentEmail}.`}>
+            Not in your inbox within 10 minutes? Check your <strong>Junk</strong> or{" "}
+            <strong>Spam</strong> folder and mark the email as <strong>Not junk</strong>.
+          </Alert>
         ) : (
           <Alert variant="warning">
             Your submission is saved, but we could not send the confirmation email yet. Staff can
