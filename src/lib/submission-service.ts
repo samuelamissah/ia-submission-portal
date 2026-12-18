@@ -1,0 +1,291 @@
+import { createSupabaseAdminClient } from "./supabase/admin";
+import { deliverConfirmationEmail } from "./email-service";
+import { resolveCategory, STORAGE_BUCKET, type CategoryDefinition } from "./constants";
+import { buildStoragePath, validateFileMeta, validateMagicBytes } from "./security";
+import { signUploadToken, verifyUploadToken } from "./upload-token";
+import { normalizeStudentId } from "./utils";
+import type { SubmissionFields } from "./validation";
+import type { Submission } from "./types";
+
+export class SubmissionError extends Error {
+  code: "VALIDATION" | "DUPLICATE" | "CLOSED" | "STORAGE" | "DB" | "CONFIG" | "EXPIRED";
+  field?: string;
+  constructor(code: SubmissionError["code"], message: string, field?: string) {
+    super(message);
+    this.code = code;
+    this.field = field;
+  }
+}
+
+/** Early duplicate check so we don't waste an upload (DB constraint is authoritative). */
+export async function isDuplicate(studentIdNormalized: string, course: string): Promise<boolean> {
+  const supabase = createSupabaseAdminClient();
+  const { data } = await supabase
+    .from("submissions")
+    .select("id")
+    .eq("student_id_normalized", studentIdNormalized)
+    .eq("course", course)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+export interface InitUploadInput {
+  fields: SubmissionFields;
+  fileName: string;
+  fileSize: number;
+  fileType: string;
+  maxUploadBytes: number;
+}
+
+export interface InitUploadResult {
+  token: string;
+  uploadUrl: string;
+  uploadToken: string;
+  storagePath: string;
+  contentType: string;
+  category: CategoryDefinition;
+}
+
+/**
+ * Step 1 — validate the submission and authorise a direct-to-storage upload.
+ * No database row is created yet.
+ */
+export async function initUpload(input: InitUploadInput): Promise<InitUploadResult> {
+  const { fields, fileName, fileSize, fileType, maxUploadBytes } = input;
+
+  const category = resolveCategory(fields.course, fields.studentCategory);
+  if (!category) {
+    throw new SubmissionError("VALIDATION", "The selected course / category combination is invalid.");
+  }
+
+  const meta = validateFileMeta(fileName, fileSize, fileType, maxUploadBytes);
+  if (!meta.ok) {
+    throw new SubmissionError("VALIDATION", meta.error ?? "Invalid document.", "document");
+  }
+
+  const studentIdNormalized = normalizeStudentId(fields.studentId);
+  if (await isDuplicate(studentIdNormalized, category.course)) {
+    throw new SubmissionError(
+      "DUPLICATE",
+      "A submission already exists for this Student ID on this course. Duplicate submissions are not permitted.",
+      "studentId",
+    );
+  }
+
+  const supabase = createSupabaseAdminClient();
+  const storagePath = buildStoragePath(category, meta.extension!);
+
+  const { data, error } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .createSignedUploadUrl(storagePath);
+
+  if (error || !data) {
+    throw new SubmissionError("STORAGE", "Could not authorise the upload. Please try again.");
+  }
+
+  const token = signUploadToken({
+    categoryCode: category.code,
+    course: category.course,
+    studentCategory: category.studentCategory,
+    fullName: fields.fullName,
+    studentId: fields.studentId,
+    studentIdNormalized,
+    email: fields.email,
+    originalFilename: fileName,
+    storagePath,
+    fileSize,
+    mimeType: meta.mimeType!,
+    extension: meta.extension!,
+  });
+
+  return {
+    token,
+    uploadUrl: data.signedUrl,
+    uploadToken: data.token,
+    storagePath,
+    contentType: meta.mimeType!,
+    category,
+  };
+}
+
+export interface FinalizeResult {
+  submission: Submission;
+  emailStatus: "sent" | "failed";
+  emailError?: string;
+}
+
+/**
+ * Step 2 — verify the stored object, atomically create the submission and send
+ * the confirmation email.
+ */
+export async function finalizeUpload(input: {
+  token: string;
+  maxUploadBytes: number;
+  ip: string;
+  userAgent: string;
+}): Promise<FinalizeResult> {
+  const payload = verifyUploadToken(input.token);
+  if (!payload) {
+    throw new SubmissionError("EXPIRED", "Your upload session has expired. Please start again.");
+  }
+
+  const supabase = createSupabaseAdminClient();
+
+  // Idempotency: if this upload was already finalised (e.g. a retried or
+  // replayed request), return the existing submission instead of failing as a
+  // duplicate — and never touch its stored file.
+  const existing = await findSubmissionByStoragePath(payload.storagePath);
+  if (existing) {
+    return {
+      submission: existing,
+      emailStatus: existing.email_status === "sent" ? "sent" : "failed",
+    };
+  }
+
+  // Verify the object actually exists, its size and its magic bytes.
+  const verification = await verifyStoredObject(
+    payload.storagePath,
+    payload.extension,
+    input.maxUploadBytes,
+  );
+  if (!verification.ok) {
+    await removeObject(payload.storagePath);
+    throw new SubmissionError("VALIDATION", verification.error ?? "The document could not be verified.", "document");
+  }
+
+  let created: Submission;
+  try {
+    const { data, error } = await supabase.rpc("create_submission", {
+      p_category_code: payload.categoryCode,
+      p_course: payload.course,
+      p_student_cat: payload.studentCategory,
+      p_student_name: payload.fullName,
+      p_student_id: payload.studentId,
+      p_student_id_norm: payload.studentIdNormalized,
+      p_student_email: payload.email,
+      p_original_filename: payload.originalFilename,
+      p_storage_path: payload.storagePath,
+      p_file_size: verification.size,
+      p_mime_type: payload.mimeType,
+      p_ip_address: input.ip,
+      p_user_agent: input.userAgent,
+    });
+
+    if (error) {
+      const msg = `${error.message} ${error.details ?? ""}`;
+      if (msg.includes("DUPLICATE_SUBMISSION")) {
+        // A concurrent request for this same upload may have won the race:
+        // return its submission rather than deleting the file it references.
+        const winner = await findSubmissionByStoragePath(payload.storagePath);
+        if (winner) {
+          return {
+            submission: winner,
+            emailStatus: winner.email_status === "sent" ? "sent" : "failed",
+          };
+        }
+      }
+      await removeObject(payload.storagePath);
+      if (msg.includes("DUPLICATE_SUBMISSION")) {
+        throw new SubmissionError(
+          "DUPLICATE",
+          "A submission already exists for this Student ID on this course. Duplicate submissions are not permitted.",
+          "studentId",
+        );
+      }
+      if (msg.includes("SUBMISSIONS_CLOSED")) {
+        throw new SubmissionError("CLOSED", "Submissions are currently closed. Please contact your course administrator.");
+      }
+      throw new SubmissionError("DB", "Your submission could not be saved. Please try again.");
+    }
+    created = data as Submission;
+  } catch (err) {
+    if (err instanceof SubmissionError) throw err;
+    if (await findSubmissionByStoragePath(payload.storagePath)) {
+      throw new SubmissionError("DB", "Your submission could not be saved. Please try again.");
+    }
+    await removeObject(payload.storagePath);
+    throw new SubmissionError("DB", "Your submission could not be saved. Please try again.");
+  }
+
+  const outcome = await deliverConfirmationEmail(created);
+
+  return {
+    submission: created,
+    emailStatus: outcome.status,
+    emailError: outcome.error,
+  };
+}
+
+interface StorageVerification {
+  ok: boolean;
+  error?: string;
+  size: number;
+}
+
+/** Fetch only the first bytes of the stored object via a signed URL + Range request. */
+async function verifyStoredObject(
+  path: string,
+  extension: string,
+  maxBytes: number,
+): Promise<StorageVerification> {
+  const supabase = createSupabaseAdminClient();
+  const { data, error } = await supabase.storage.from(STORAGE_BUCKET).createSignedUrl(path, 60);
+  if (error || !data?.signedUrl) {
+    return { ok: false, error: "The uploaded document could not be found.", size: 0 };
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(data.signedUrl, { headers: { Range: "bytes=0-3" } });
+  } catch {
+    return { ok: false, error: "The uploaded document could not be verified.", size: 0 };
+  }
+
+  if (!res.ok) {
+    return { ok: false, error: "The uploaded document could not be verified.", size: 0 };
+  }
+
+  const head = new Uint8Array(await res.arrayBuffer());
+  if (!validateMagicBytes(head, extension)) {
+    return {
+      ok: false,
+      error: "The file content does not match a valid PDF or Word document.",
+      size: 0,
+    };
+  }
+
+  // Determine the full size from the Content-Range header (fallback: Content-Length).
+  let size = 0;
+  const contentRange = res.headers.get("content-range");
+  if (contentRange && contentRange.includes("/")) {
+    size = Number(contentRange.split("/")[1]);
+  } else {
+    size = Number(res.headers.get("content-length") ?? 0);
+  }
+
+  if (Number.isFinite(size) && size > maxBytes) {
+    return { ok: false, error: "The uploaded document exceeds the maximum allowed size.", size };
+  }
+
+  return { ok: true, size: Number.isFinite(size) ? size : 0 };
+}
+
+/** Look up a submission by its (unique, random) storage path. */
+async function findSubmissionByStoragePath(path: string): Promise<Submission | null> {
+  const supabase = createSupabaseAdminClient();
+  const { data } = await supabase
+    .from("submissions")
+    .select("*")
+    .eq("storage_path", path)
+    .maybeSingle();
+  return (data as Submission | null) ?? null;
+}
+
+export async function removeObject(path: string): Promise<void> {
+  try {
+    const supabase = createSupabaseAdminClient();
+    await supabase.storage.from(STORAGE_BUCKET).remove([path]);
+  } catch {
+    // best-effort cleanup
+  }
+}

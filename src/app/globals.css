@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/* =============================================================================
+   IA Submission Portal — design tokens
+   Deep navy primary · muted gold accent · warm neutral surfaces
+   ============================================================================= */
+@theme {
+  --color-navy-50: #f4f7fb;
+  --color-navy-100: #e7edf5;
+  --color-navy-200: #c9d6e8;
+  --color-navy-300: #9db3d1;
+  --color-navy-400: #6b8ab4;
+  --color-navy-500: #476a99;
+  --color-navy-600: #34517b;
+  --color-navy-700: #294066;
+  --color-navy-800: #1d2f4d;
+  --color-navy-900: #0f2545;
+  --color-navy-950: #081627;
+
+  --color-gold-50: #fbf7ea;
+  --color-gold-100: #f6edcf;
+  --color-gold-200: #ecdca0;
+  --color-gold-300: #e0c469;
+  --color-gold-400: #d4af37;
+  --color-gold-500: #c9a227;
+  --color-gold-600: #a8861b;
+  --color-gold-700: #856818;
+  --color-gold-800: #6d5419;
+  --color-gold-900: #5c4718;
+
+  --color-cream-50: #fcfbf8;
+  --color-cream-100: #f7f5ef;
+  --color-cream-200: #efece3;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+
+  --shadow-card: 0 1px 2px rgba(15, 37, 69, 0.04), 0 8px 24px rgba(15, 37, 69, 0.06);
+  --shadow-lift: 0 2px 4px rgba(15, 37, 69, 0.06), 0 18px 40px rgba(15, 37, 69, 0.12);
+
+  --radius-xl2: 1rem;
+}
+
+:root {
+  --background: #f7f8fb;
+  --foreground: #101828;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-gold-200);
+  color: var(--color-navy-900);
+}
+
+/* Focus ring ---------------------------------------------------------------- */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: 2px;
+}
+
+/* Custom scrollbar ---------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c9d2e0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9db3d1;
+  background-clip: content-box;
+}
+
+/* Micro-animations ---------------------------------------------------------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-fade-in {
+  animation: fade-in 0.4s ease both;
+}
+
+/* Utility: subtle grid backdrop for hero surfaces */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
