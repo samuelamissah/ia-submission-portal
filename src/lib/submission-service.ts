@@ -8,10 +8,10 @@ import type { SubmissionFields } from "./validation";
 import type { Submission } from "./types";
 
 export const DUPLICATE_MESSAGE =
-  "This Student ID has already submitted for this course. To send a new document, replace the earlier submission below.";
+  "This Student ID has already submitted. To send a new document, replace the earlier submission below.";
 
 export const REFERENCE_MISMATCH_MESSAGE =
-  "That reference does not match the earlier submission for this Student ID and course. It is in your confirmation email (for example PIL-REG-0012). If you cannot find it, contact the Assignments Office.";
+  "That reference does not match the earlier submission for this Student ID. It is in your confirmation email (for example PIL-REG-0012). If you cannot find it, contact the Assignments Office.";
 
 export class SubmissionError extends Error {
   code: "VALIDATION" | "DUPLICATE" | "CLOSED" | "STORAGE" | "DB" | "CONFIG" | "EXPIRED";
@@ -23,18 +23,18 @@ export class SubmissionError extends Error {
   }
 }
 
-/** The student's current (not replaced) submission for a course, if any. */
+/** The student's current (not replaced) submission, whichever course it was for. */
 export async function findActiveSubmission(
   studentIdNormalized: string,
-  course: string,
 ): Promise<{ id: string; reference: string } | null> {
   const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase
     .from("submissions")
     .select("id, reference")
     .eq("student_id_normalized", studentIdNormalized)
-    .eq("course", course)
     .eq("status", "received")
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
   if (error) {
     // Never mistake a failed lookup for "no earlier submission".
@@ -61,7 +61,7 @@ export interface InitUploadInput {
   fileSize: number;
   fileType: string;
   maxUploadBytes: number;
-  /** Student ticked "replace my earlier submission for this course". */
+  /** Student ticked "replace my earlier submission". */
   replacePrevious?: boolean;
   /** Reference of the earlier submission — proof the replacer owns it. */
   previousReference?: string;
@@ -95,7 +95,7 @@ export async function initUpload(input: InitUploadInput): Promise<InitUploadResu
   }
 
   const studentIdNormalized = normalizeStudentId(fields.studentId);
-  const active = await findActiveSubmission(studentIdNormalized, category.course);
+  const active = await findActiveSubmission(studentIdNormalized);
   if (!active) {
     // Nothing to replace: treat as a first submission.
     replacePrevious = false;

@@ -59,9 +59,9 @@ export default async function SubmitPage() {
             </CardHeader>
             <CardContent>
               <ul className="list-disc space-y-1.5 pl-5 marker:text-ink-400">
-                <li>One submission per course.</li>
+                <li>One submission per student, for one course only.</li>
                 <li>PDF, DOC or DOCX, up to {maxMb} MB.</li>
-                <li>Upload your final version. It cannot be replaced.</li>
+                <li>Made a mistake? Submit again with the same Student ID and your earlier reference.</li>
               </ul>
             </CardContent>
           </Card>

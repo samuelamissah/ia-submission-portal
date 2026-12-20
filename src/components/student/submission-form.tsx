@@ -41,10 +41,10 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
   const [dragging, setDragging] = useState(false);
   const [replacePrevious, setReplacePrevious] = useState(false);
   const [previousReference, setPreviousReference] = useState("");
-  // Set when the server says this Student ID already submitted for this course.
+  // Set when the server says this Student ID has already submitted.
   const [duplicateKey, setDuplicateKey] = useState<string | null>(null);
   const replaceBoxRef = useRef<HTMLDivElement>(null);
-  const currentKey = `${normalizeStudentId(studentId)}|${course}`;
+  const currentKey = normalizeStudentId(studentId);
   const showReplace = duplicateKey !== null && duplicateKey === currentKey;
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -58,18 +58,18 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
 
   const maxBytes = maxUploadMb * 1024 * 1024;
 
-  // As soon as the Student ID and course are filled in, ask whether this student
-  // has already submitted. Only a hint: submitting runs the real check again.
+  // As soon as the Student ID is filled in, ask whether this student has already
+  // submitted (for either course). Only a hint: submitting runs the real check again.
   useEffect(() => {
-    if (!course || !studentIdSchema.safeParse(studentId).success) return;
-    const key = `${normalizeStudentId(studentId)}|${course}`;
+    if (!studentIdSchema.safeParse(studentId).success) return;
+    const key = normalizeStudentId(studentId);
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const res = await fetch("/api/submissions/check", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ studentId, course }),
+          body: JSON.stringify({ studentId }),
           signal: controller.signal,
         });
         if (!res.ok) return;
@@ -87,7 +87,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [studentId, course]);
+  }, [studentId]);
 
   function pickFile(selected: File | null) {
     setErrors((e) => ({ ...e, document: "" }));
@@ -361,7 +361,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
         </div>
       </fieldset>
 
-      <div aria-live="polite" className="empty:hidden">
+      <div aria-live="polite">
       {showReplace && (
         <div
           ref={replaceBoxRef}
@@ -371,11 +371,12 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
           aria-labelledby="replace-heading"
         >
           <p id="replace-heading" className="font-bold text-ink-900">
-            You have already submitted for {course}
+            You have already submitted
           </p>
           <p className="mt-1 text-[13px] text-ink-700">
-            Student ID <strong>{studentId.trim()}</strong> already has a submission for this course.
-            You can replace it with the document you attach below. Only your newest document will be marked.
+            Student ID <strong>{studentId.trim()}</strong> already has a submission.
+            You can submit for one course only. To correct a mistake, including the wrong course,
+            replace it with this one. Only your newest submission will be marked.
           </p>
 
           <label className="mt-3 flex cursor-pointer items-start gap-3">
@@ -395,7 +396,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
           </label>
           {errors.replacePrevious && !replacePrevious && (
             <p className="mt-2 text-[13px] font-semibold text-amber-900">
-              Tick the box to replace your earlier submission, or change the Student ID or course.
+              Tick the box to replace your earlier submission, or correct the Student ID.
             </p>
           )}
 
@@ -614,7 +615,7 @@ function SuccessScreen({ info, onReset }: { info: SuccessInfo; onReset: () => vo
       </div>
 
       <Button type="button" variant="outline" onClick={onReset} className="mt-6">
-        Submit for another course
+        Start a new submission
       </Button>
     </div>
   );

@@ -128,8 +128,8 @@ export default async function HomePage() {
           </CardHeader>
           <CardContent>
             <ul className="list-disc space-y-2 pl-5 marker:text-ink-400">
-              <li>You can submit only once per course.</li>
-              <li>A submitted document cannot be replaced, so upload your final version.</li>
+              <li>You submit for one course only, not both.</li>
+              <li>Made a mistake? Submit again before the deadline and replace your earlier submission. You need its reference number.</li>
               <li>Submit your own work only. Each submission is time-stamped.</li>
               <li>Lost your reference or no email? Contact the Assignments Office.</li>
             </ul>

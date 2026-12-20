@@ -95,7 +95,7 @@ export async function deliverConfirmationEmail(
     ) {
       await sendReplacementNotice(justReplaced.student_email, {
         fullName: justReplaced.student_name,
-        course: submission.course,
+        course: justReplaced.course,
         oldReference: justReplaced.reference,
         newReference: submission.reference,
         replacedAt: new Date(submission.created_at),

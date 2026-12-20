@@ -12,7 +12,6 @@ export const dynamic = "force-dynamic";
 
 const checkSchema = z.object({
   studentId: submissionFieldsSchema.shape.studentId,
-  course: submissionFieldsSchema.shape.course,
 });
 
 // Separate from the submission limits, so typing an ID never uses up a student's
@@ -20,8 +19,8 @@ const checkSchema = z.object({
 const CHECK_LIMIT = { max: 300, windowSeconds: 600 };
 
 /**
- * Early hint for the form: has this Student ID already submitted for this
- * course? Returns only yes/no. The init route and the database still enforce it.
+ * Early hint for the form: has this Student ID already submitted?
+ * Returns only yes/no. The init route and the database still enforce it.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -42,10 +41,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const active = await findActiveSubmission(
-      normalizeStudentId(parsed.data.studentId),
-      parsed.data.course,
-    );
+    const active = await findActiveSubmission(normalizeStudentId(parsed.data.studentId));
     return NextResponse.json({ alreadySubmitted: active !== null });
   } catch (err) {
     return submissionErrorResponse(err);
