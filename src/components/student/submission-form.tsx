@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError, FieldHint, RequiredMark } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
@@ -10,7 +10,7 @@ import {
   STORAGE_BUCKET,
   STUDENT_CATEGORIES,
 } from "@/lib/constants";
-import { submissionFieldsSchema, fieldErrors } from "@/lib/validation";
+import { submissionFieldsSchema, fieldErrors, studentIdSchema } from "@/lib/validation";
 import { putWithProgress } from "@/lib/client-upload";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { publicEnv } from "@/lib/env";
@@ -57,6 +57,37 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const maxBytes = maxUploadMb * 1024 * 1024;
+
+  // As soon as the Student ID and course are filled in, ask whether this student
+  // has already submitted. Only a hint: submitting runs the real check again.
+  useEffect(() => {
+    if (!course || !studentIdSchema.safeParse(studentId).success) return;
+    const key = `${normalizeStudentId(studentId)}|${course}`;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/submissions/check", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ studentId, course }),
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { alreadySubmitted?: boolean };
+        if (data.alreadySubmitted && !controller.signal.aborted) {
+          setReplacePrevious(false);
+          setPreviousReference("");
+          setDuplicateKey(key);
+        }
+      } catch {
+        // Offline or cancelled: the check on submit still applies.
+      }
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [studentId, course]);
 
   function pickFile(selected: File | null) {
     setErrors((e) => ({ ...e, document: "" }));
@@ -330,6 +361,71 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
         </div>
       </fieldset>
 
+      <div aria-live="polite" className="empty:hidden">
+      {showReplace && (
+        <div
+          ref={replaceBoxRef}
+          tabIndex={-1}
+          className="rounded border border-l-4 border-amber-500 bg-amber-50 px-4 py-4 outline-none"
+          role="group"
+          aria-labelledby="replace-heading"
+        >
+          <p id="replace-heading" className="font-bold text-ink-900">
+            You have already submitted for {course}
+          </p>
+          <p className="mt-1 text-[13px] text-ink-700">
+            Student ID <strong>{studentId.trim()}</strong> already has a submission for this course.
+            You can replace it with the document you attach below. Only your newest document will be marked.
+          </p>
+
+          <label className="mt-3 flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={replacePrevious}
+              onChange={(e) => {
+                setReplacePrevious(e.target.checked);
+                setErrors((er) => ({ ...er, replacePrevious: "" }));
+              }}
+              disabled={busy}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-navy-800"
+            />
+            <span className="font-semibold text-ink-900">
+              Replace my earlier submission. The earlier one will be ignored.
+            </span>
+          </label>
+          {errors.replacePrevious && !replacePrevious && (
+            <p className="mt-2 text-[13px] font-semibold text-amber-900">
+              Tick the box to replace your earlier submission, or change the Student ID or course.
+            </p>
+          )}
+
+          {replacePrevious && (
+            <div className="mt-3 max-w-xs">
+              <Label htmlFor="previousReference" required>
+                Reference of your earlier submission
+              </Label>
+              <Input
+                id="previousReference"
+                value={previousReference}
+                onChange={(e) => {
+                  setPreviousReference(e.target.value);
+                  setErrors((er) => ({ ...er, previousReference: "" }));
+                }}
+                placeholder="e.g. PIL-REG-0012"
+                autoComplete="off"
+                spellCheck={false}
+                required
+                aria-invalid={Boolean(errors.previousReference)}
+                disabled={busy}
+              />
+              <FieldHint>It is in the confirmation email you received.</FieldHint>
+              <FieldError>{errors.previousReference}</FieldError>
+            </div>
+          )}
+        </div>
+      )}
+      </div>
+
       <fieldset>
         <legend className="mb-3 text-base font-bold text-ink-900">
           Document <RequiredMark />
@@ -391,69 +487,6 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
         </label>
         <FieldError>{errors.document}</FieldError>
       </fieldset>
-
-      {showReplace && (
-        <div
-          ref={replaceBoxRef}
-          tabIndex={-1}
-          className="rounded border border-l-4 border-amber-500 bg-amber-50 px-4 py-4 outline-none"
-          role="group"
-          aria-labelledby="replace-heading"
-        >
-          <p id="replace-heading" className="font-bold text-ink-900">
-            You have already submitted for {course}
-          </p>
-          <p className="mt-1 text-[13px] text-ink-700">
-            Student ID <strong>{studentId.trim()}</strong> already has a submission for this course.
-            You can replace it with the document above. Only your newest document will be marked.
-          </p>
-
-          <label className="mt-3 flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={replacePrevious}
-              onChange={(e) => {
-                setReplacePrevious(e.target.checked);
-                setErrors((er) => ({ ...er, replacePrevious: "" }));
-              }}
-              disabled={busy}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-navy-800"
-            />
-            <span className="font-semibold text-ink-900">
-              Replace my earlier submission. The earlier one will be ignored.
-            </span>
-          </label>
-          {errors.replacePrevious && !replacePrevious && (
-            <p className="mt-2 text-[13px] font-semibold text-amber-900">
-              Tick the box to replace your earlier submission, or change the Student ID or course.
-            </p>
-          )}
-
-          {replacePrevious && (
-            <div className="mt-3 max-w-xs">
-              <Label htmlFor="previousReference" required>
-                Reference of your earlier submission
-              </Label>
-              <Input
-                id="previousReference"
-                value={previousReference}
-                onChange={(e) => {
-                  setPreviousReference(e.target.value);
-                  setErrors((er) => ({ ...er, previousReference: "" }));
-                }}
-                placeholder="e.g. PIL-REG-0012"
-                autoComplete="off"
-                spellCheck={false}
-                required
-                aria-invalid={Boolean(errors.previousReference)}
-                disabled={busy}
-              />
-              <FieldHint>It is in the confirmation email you received.</FieldHint>
-              <FieldError>{errors.previousReference}</FieldError>
-            </div>
-          )}
-        </div>
-      )}
 
       {busy && (
         <div aria-live="polite">

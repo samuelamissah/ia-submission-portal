@@ -29,13 +29,18 @@ export async function findActiveSubmission(
   course: string,
 ): Promise<{ id: string; reference: string } | null> {
   const supabase = createSupabaseAdminClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("submissions")
     .select("id, reference")
     .eq("student_id_normalized", studentIdNormalized)
     .eq("course", course)
     .eq("status", "received")
     .maybeSingle();
+  if (error) {
+    // Never mistake a failed lookup for "no earlier submission".
+    console.error("Duplicate lookup failed:", error.message);
+    throw new SubmissionError("DB", "We could not check for an earlier submission. Please try again.");
+  }
   return (data as { id: string; reference: string } | null) ?? null;
 }
 
