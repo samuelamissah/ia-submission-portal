@@ -327,7 +327,7 @@ export function SubmissionForm({
       {late && (
         <Alert variant="warning" title="This is a late submission">
           The deadline was <strong>{formatDeadline(late.deadline)}</strong>. You can still submit,
-          but your submission will be <strong>marked as late</strong> and staff will see the time you
+          but your submission will be <strong>marked as late</strong> and Admin will see the time you
           submitted.
           {late.lateDeadline && (
             <> Late submissions close at {formatDeadline(late.lateDeadline)}.</>
