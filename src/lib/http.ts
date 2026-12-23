@@ -12,7 +12,7 @@ export function submissionErrorResponse(err: unknown) {
   }
   if (err instanceof SubmissionError) {
     const status =
-      err.code === "DUPLICATE"
+      err.code === "DUPLICATE" || err.code === "LOCKED"
         ? 409
         : err.code === "CLOSED"
           ? 403

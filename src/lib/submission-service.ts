@@ -13,8 +13,11 @@ export const DUPLICATE_MESSAGE =
 export const REFERENCE_MISMATCH_MESSAGE =
   "That reference does not match the earlier submission for this Student ID. It is in your confirmation email (for example PIL-REG-0012). If you cannot find it, contact the Assignments Office.";
 
+export const ON_TIME_LOCKED_MESSAGE =
+  "You submitted before the deadline. Submissions made on time cannot be changed after the deadline, so your on-time submission stands.";
+
 export class SubmissionError extends Error {
-  code: "VALIDATION" | "DUPLICATE" | "CLOSED" | "STORAGE" | "DB" | "CONFIG" | "EXPIRED";
+  code: "VALIDATION" | "DUPLICATE" | "LOCKED" | "CLOSED" | "STORAGE" | "DB" | "CONFIG" | "EXPIRED";
   field?: string;
   constructor(code: SubmissionError["code"], message: string, field?: string) {
     super(message);
@@ -26,11 +29,12 @@ export class SubmissionError extends Error {
 /** The student's current (not replaced) submission, whichever course it was for. */
 export async function findActiveSubmission(
   studentIdNormalized: string,
-): Promise<{ id: string; reference: string } | null> {
+): Promise<{ id: string; reference: string; isLate: boolean } | null> {
   const supabase = createSupabaseAdminClient();
+  // "*" so this keeps working before migration 0007 adds is_late.
   const { data, error } = await supabase
     .from("submissions")
-    .select("id, reference")
+    .select("*")
     .eq("student_id_normalized", studentIdNormalized)
     .eq("status", "received")
     .order("created_at", { ascending: false })
@@ -41,7 +45,9 @@ export async function findActiveSubmission(
     console.error("Duplicate lookup failed:", error.message);
     throw new SubmissionError("DB", "We could not check for an earlier submission. Please try again.");
   }
-  return (data as { id: string; reference: string } | null) ?? null;
+  if (!data) return null;
+  const row = data as Submission;
+  return { id: row.id, reference: row.reference, isLate: row.is_late === true };
 }
 
 /** Normalise a typed reference: "pil-reg-12 " → "PIL-REG-12". */
@@ -101,6 +107,9 @@ export async function initUpload(input: InitUploadInput): Promise<InitUploadResu
   if (!active) {
     // Nothing to replace: treat as a first submission.
     replacePrevious = false;
+  } else if (input.late && !active.isLate) {
+    // After the deadline, on-time submissions are locked.
+    throw new SubmissionError("LOCKED", ON_TIME_LOCKED_MESSAGE);
   } else if (!replacePrevious) {
     throw new SubmissionError("DUPLICATE", DUPLICATE_MESSAGE, "replacePrevious");
   } else if (!referencesMatch(previousReference, active.reference)) {
@@ -259,6 +268,9 @@ export async function finalizeUpload(input: {
       await removeObject(payload.storagePath);
       if (msg.includes("DUPLICATE_SUBMISSION")) {
         throw new SubmissionError("DUPLICATE", DUPLICATE_MESSAGE, "replacePrevious");
+      }
+      if (msg.includes("ON_TIME_LOCKED")) {
+        throw new SubmissionError("LOCKED", ON_TIME_LOCKED_MESSAGE);
       }
       if (msg.includes("SUBMISSIONS_CLOSED")) {
         throw new SubmissionError("CLOSED", "Submissions are currently closed. Please contact your course administrator.");

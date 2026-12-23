@@ -6,6 +6,7 @@ import { sharedRateLimit, tooManyMessage } from "@/lib/rate-limit";
 import { normalizeStudentId } from "@/lib/utils";
 import { submissionFieldsSchema } from "@/lib/validation";
 import { submissionErrorResponse } from "@/lib/http";
+import { getSettings, submissionWindow } from "@/lib/settings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +43,11 @@ export async function POST(request: NextRequest) {
     }
 
     const active = await findActiveSubmission(normalizeStudentId(parsed.data.studentId));
-    return NextResponse.json({ alreadySubmitted: active !== null });
+    if (!active) return NextResponse.json({ alreadySubmitted: false, locked: false });
+    // In the late window an on-time submission can no longer be replaced.
+    const window = submissionWindow(await getSettings());
+    const locked = window.accepting && window.late && !active.isLate;
+    return NextResponse.json({ alreadySubmitted: true, locked });
   } catch (err) {
     return submissionErrorResponse(err);
   }

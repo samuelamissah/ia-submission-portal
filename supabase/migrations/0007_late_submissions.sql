@@ -2,7 +2,9 @@
 -- 0007 — Late submissions
 --
 -- After the deadline, staff can keep the portal open for late submissions.
--- Each one is permanently flagged so staff can tell who submitted late:
+-- Each one is permanently flagged so staff can tell who submitted late.
+-- Submissions made on time are locked after the deadline: they cannot be
+-- replaced by a late one.
 --   is_late      true when the student started submitting after the deadline
 --   deadline_at  the deadline that applied at the time
 --
@@ -70,6 +72,7 @@ declare
   v_ref    text;
   v_row    public.submissions;
   v_old_id uuid;
+  v_old_late boolean;
   v_open   boolean;
 begin
   -- Respect the global submissions switch (defaults to open if unset).
@@ -81,7 +84,7 @@ begin
   end if;
 
   -- Lock the student's current submission, whichever course it was for.
-  select id into v_old_id
+  select id, is_late into v_old_id, v_old_late
     from public.submissions
    where student_id_normalized = p_student_id_norm
      and status = 'received'
@@ -89,6 +92,12 @@ begin
 
   if v_old_id is not null and not coalesce(p_replace, false) then
     raise exception 'DUPLICATE_SUBMISSION' using errcode = 'P0001';
+  end if;
+
+  -- After the deadline, a submission made on time is locked: a late
+  -- submission may never replace it. (A late one may replace a late one.)
+  if v_old_id is not null and coalesce(p_is_late, false) and not coalesce(v_old_late, false) then
+    raise exception 'ON_TIME_LOCKED' using errcode = 'P0001';
   end if;
 
   if v_old_id is not null then

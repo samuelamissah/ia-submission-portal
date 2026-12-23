@@ -63,7 +63,10 @@ export function SubmissionForm({
   const [duplicateKey, setDuplicateKey] = useState<string | null>(null);
   const replaceBoxRef = useRef<HTMLDivElement>(null);
   const currentKey = normalizeStudentId(studentId);
-  const showReplace = duplicateKey !== null && duplicateKey === currentKey;
+  // Set when that earlier submission was on time and the deadline has passed.
+  const [lockedKey, setLockedKey] = useState<string | null>(null);
+  const showLocked = lockedKey !== null && lockedKey === currentKey;
+  const showReplace = !showLocked && duplicateKey !== null && duplicateKey === currentKey;
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
@@ -91,8 +94,10 @@ export function SubmissionForm({
           signal: controller.signal,
         });
         if (!res.ok) return;
-        const data = (await res.json()) as { alreadySubmitted?: boolean };
-        if (data.alreadySubmitted && !controller.signal.aborted) {
+        const data = (await res.json()) as { alreadySubmitted?: boolean; locked?: boolean };
+        if (data.locked && !controller.signal.aborted) {
+          setLockedKey(key);
+        } else if (data.alreadySubmitted && !controller.signal.aborted) {
           setReplacePrevious(false);
           setPreviousReference("");
           setDuplicateKey(key);
@@ -183,6 +188,10 @@ export function SubmissionForm({
       setErrors((e) => ({ ...e, document: "Please attach your IA document." }));
       return;
     }
+    if (showLocked) {
+      replaceBoxRef.current?.focus();
+      return;
+    }
     if (showReplace && !replacePrevious) {
       setErrors((e) => ({ ...e, replacePrevious: "required" }));
       replaceBoxRef.current?.focus();
@@ -218,6 +227,15 @@ export function SubmissionForm({
       const initData = await initRes.json();
       if (!initRes.ok) {
         setStage("idle");
+        if (initData.code === "LOCKED") {
+          setLockedKey(currentKey);
+          setGeneralError(null);
+          requestAnimationFrame(() => {
+            replaceBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            replaceBoxRef.current?.focus({ preventScroll: true });
+          });
+          return;
+        }
         if (initData.code === "DUPLICATE" || initData.errors?.previousReference) {
           // Not a failure: show the replace option instead of a red error.
           setDuplicateKey(currentKey);
@@ -285,6 +303,7 @@ export function SubmissionForm({
     setReplacePrevious(false);
     setPreviousReference("");
     setDuplicateKey(null);
+    setLockedKey(null);
     setErrors({});
     setGeneralError(null);
     setProgress(0);
@@ -391,6 +410,29 @@ export function SubmissionForm({
       </fieldset>
 
       <div aria-live="polite">
+      {showLocked && (
+        <div
+          ref={replaceBoxRef}
+          tabIndex={-1}
+          className="rounded border border-l-4 border-navy-800 bg-navy-50 px-4 py-4 outline-none"
+          role="group"
+          aria-labelledby="locked-heading"
+        >
+          <p id="locked-heading" className="font-bold text-ink-900">
+            You have already submitted on time
+          </p>
+          <p className="mt-1 text-[13px] text-ink-700">
+            Student ID <strong>{studentId.trim()}</strong> submitted before the deadline. Submissions
+            made on time cannot be changed after the deadline, so your on-time submission stands and
+            will be marked. You do not need to submit again.
+          </p>
+          <p className="mt-2 text-[13px] text-ink-700">
+            If this is not your Student ID, correct it above. For anything else, contact the
+            Assignments Office.
+          </p>
+        </div>
+      )}
+
       {showReplace && (
         <div
           ref={replaceBoxRef}
@@ -534,7 +576,7 @@ export function SubmissionForm({
       )}
 
       <div className="border-t border-ink-200 pt-6">
-        <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
+        <Button type="submit" size="lg" disabled={busy || showLocked} className="w-full sm:w-auto">
           {busy ? "Submitting…" : "Submit"}
         </Button>
       </div>
