@@ -1,13 +1,23 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { formatBytes, getExtension } from "@/lib/utils";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatLateBy } from "@/lib/format";
 import type { Submission } from "@/lib/types";
 
 function EmailBadge({ status }: { status: Submission["email_status"] }) {
   if (status === "sent") return <Badge tone="success">Sent</Badge>;
   if (status === "failed") return <Badge tone="danger">Failed</Badge>;
   return <Badge tone="warning">Pending</Badge>;
+}
+
+function LateBadge({ row }: { row: Submission }) {
+  if (!row.is_late) return null;
+  const by = formatLateBy(row.created_at, row.deadline_at);
+  return (
+    <Badge tone="danger" className="ml-2 align-middle" title={by ? `${by} after the deadline` : "After the deadline"}>
+      Late{by ? ` · ${by}` : ""}
+    </Badge>
+  );
 }
 
 const actionLink = "text-sm text-navy-700 underline-offset-2 hover:text-navy-900 hover:underline";
@@ -54,6 +64,7 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
                 <p className="truncate font-medium text-ink-900">
                   {row.student_name}
                   {row.status === "replaced" && <span className="ml-2 text-xs text-ink-500">(replaced)</span>}
+                  <LateBadge row={row} />
                 </p>
                 <p className="font-mono text-xs text-ink-500">{row.reference}</p>
               </Link>
@@ -113,6 +124,7 @@ export function SubmissionsTable({ rows }: { rows: Submission[] }) {
                         Replaced
                       </Badge>
                     )}
+                    <LateBadge row={row} />
                   </p>
                   <p className="text-xs text-ink-500">
                     {row.student_id}

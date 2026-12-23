@@ -24,11 +24,17 @@ export default async function AdminDashboardPage() {
       <PageHeader
         title="Overview"
         description={
-          window.accepting
+          window.accepting && window.late
+            ? `Late submissions open · deadline passed ${formatDeadline(window.deadline)}${
+                window.lateDeadline ? ` · late cut-off ${formatDeadline(window.lateDeadline)}` : ""
+              }`
+            : window.accepting
             ? window.deadline
               ? `Open · deadline ${formatDeadline(window.deadline)}`
               : "Open · no deadline set"
-            : window.reason === "deadline"
+            : window.reason === "late_not_open"
+              ? `Closed · late submissions open ${formatDeadline(window.lateOpensAt)}`
+              : window.reason === "deadline" || window.reason === "late_deadline"
               ? `Closed · deadline passed ${formatDeadline(window.deadline)}`
               : "Closed by staff"
         }
@@ -49,7 +55,17 @@ export default async function AdminDashboardPage() {
         <Alert variant="warning" className="mb-6">
           Students cannot submit right now.{" "}
           <Link href="/admin/settings" className="font-medium underline">
-            {window.reason === "deadline" ? "Extend the deadline in Settings" : "Reopen in Settings"}
+            {window.reason === "closed" ? "Reopen in Settings" : "Allow late submissions in Settings"}
+          </Link>
+          .
+        </Alert>
+      )}
+
+      {window.accepting && window.late && (
+        <Alert variant="warning" className="mb-6">
+          The deadline has passed. Late submissions are open and marked <strong>Late</strong>.{" "}
+          <Link href="/admin/settings" className="font-medium underline">
+            Change in Settings
           </Link>
           .
         </Alert>
@@ -71,6 +87,7 @@ export default async function AdminDashboardPage() {
         <StatCard label="International Trade Law" value={stats.itl} />
         <StatCard label="Regular" value={stats.regular} />
         <StatCard label="Post First Degree" value={stats.pfd} />
+        <StatCard label="Late submissions" value={stats.late} tone="danger" />
         <StatCard
           label="Emails failed"
           value={stats.emailFailed}

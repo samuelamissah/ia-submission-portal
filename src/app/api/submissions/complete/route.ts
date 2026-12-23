@@ -33,6 +33,8 @@ export async function POST(request: NextRequest) {
       token: body.token,
       maxUploadBytes: settings.maxUploadMb * 1024 * 1024,
       deadline: settings.submissionDeadline,
+      lateOpensAt: settings.lateSubmissionsOpen ? settings.lateOpensAt : null,
+      lateDeadline: settings.lateSubmissionsOpen ? settings.lateDeadline : null,
       ip,
       userAgent: request.headers.get("user-agent") ?? "",
     });
@@ -51,6 +53,7 @@ export async function POST(request: NextRequest) {
           createdAt: result.submission.created_at,
         },
         replacedReference: result.replaced?.reference ?? null,
+        late: result.submission.is_late === true,
         emailStatus: result.emailStatus,
       },
       { status: 201 },

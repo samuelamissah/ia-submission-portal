@@ -12,6 +12,8 @@ export interface ListParams {
   emailStatus?: string;
   /** Include submissions that a later submission replaced (default: hide them). */
   includeReplaced?: boolean;
+  /** Only submissions made after the deadline. */
+  lateOnly?: boolean;
   page?: number;
   pageSize?: number;
 }
@@ -44,6 +46,7 @@ export async function listSubmissions(params: ListParams): Promise<ListResult> {
     .range(from, to);
 
   if (!params.includeReplaced) q = q.neq("status", "replaced");
+  if (params.lateOnly) q = q.eq("is_late", true);
   if (params.categoryCode) q = q.eq("category_code", params.categoryCode);
   if (params.course) q = q.eq("course", params.course);
   if (params.studentCategory) q = q.eq("student_category", params.studentCategory);
@@ -65,7 +68,13 @@ export async function listSubmissions(params: ListParams): Promise<ListResult> {
   if (params.dateTo) q = q.lte("created_at", `${params.dateTo}T23:59:59.999Z`);
 
   const { data, count, error } = await q;
-  if (error) throw new Error(error.message);
+  if (error) {
+    // Before migration 0007 there is no is_late column, so there are no late submissions.
+    if (params.lateOnly && /is_late/.test(error.message)) {
+      return { rows: [], count: 0, page, pageSize, totalPages: 1 };
+    }
+    throw new Error(error.message);
+  }
 
   const total = count ?? 0;
   return {
@@ -131,13 +140,14 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       .neq("status", "replaced");
   }
 
-  const [total, pil, itl, regular, pfd, emailFailed, ...perCategory] = await Promise.all([
+  const [total, pil, itl, regular, pfd, emailFailed, late, ...perCategory] = await Promise.all([
     countOf((q) => q),
     countOf((q) => q.eq("course", "Public International Law")),
     countOf((q) => q.eq("course", "International Trade Law")),
     countOf((q) => q.eq("student_category", "Regular")),
     countOf((q) => q.eq("student_category", "PfD")),
     countOf((q) => q.eq("email_status", "failed")),
+    countOf((q) => q.eq("is_late", true)),
     ...CATEGORIES.map((c) => countOf((q) => q.eq("category_code", c.code))),
   ]);
 
@@ -149,7 +159,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     {} as Record<CategoryCode, number>,
   );
 
-  return { total, pil, itl, regular, pfd, emailFailed, byCategory };
+  return { total, pil, itl, regular, pfd, emailFailed, late, byCategory };
 }
 
 export interface EmailLogWithSubmission extends EmailDeliveryLog {

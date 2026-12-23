@@ -23,7 +23,11 @@ export default async function SubmitPage() {
       <ToolTitle
         title="Submit IA"
         description={
-          window?.deadline && window.accepting ? (
+          window?.accepting && window.late ? (
+            <span className="font-semibold text-red-800">
+              Late submission · the deadline was {formatDeadline(window.deadline)}
+            </span>
+          ) : window?.deadline && window.accepting ? (
             <>
               <span className="font-semibold text-ink-900">Deadline:</span>{" "}
               {formatDeadline(window.deadline)}
@@ -42,10 +46,21 @@ export default async function SubmitPage() {
               again later.
             </Alert>
           ) : window?.accepting ? (
-            <SubmissionForm maxUploadMb={maxMb} />
+            <SubmissionForm
+              maxUploadMb={maxMb}
+              late={
+                window.late
+                  ? { deadline: window.deadline, lateDeadline: window.lateDeadline }
+                  : null
+              }
+            />
           ) : (
             <Alert variant="warning" title="Submissions are closed">
-              {window?.reason === "deadline"
+              {window?.reason === "late_not_open"
+                ? `The deadline was ${formatDeadline(window.deadline)}. Late submissions open ${formatDeadline(window.lateOpensAt)}${
+                    window.lateDeadline ? ` and close ${formatDeadline(window.lateDeadline)}` : ""
+                  }. They will be marked as late.`
+                : window?.reason === "deadline" || window?.reason === "late_deadline"
                 ? `The deadline was ${formatDeadline(window.deadline)}. New submissions are no longer accepted.`
                 : "The submission window has been closed. Contact your course administrator if you need help."}
             </Alert>

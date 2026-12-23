@@ -24,6 +24,10 @@ export interface Submission {
   /** The submission that replaced this one (when status is "replaced"). */
   replaced_by?: string | null;
   replaced_at?: string | null;
+  /** Started after the deadline, during the late-submission window. */
+  is_late?: boolean;
+  /** The deadline that applied when a late submission was made. */
+  deadline_at?: string | null;
   email_status: EmailStatus;
   ip_address: string | null;
   user_agent: string | null;
@@ -74,5 +78,6 @@ export interface DashboardStats {
   regular: number;
   pfd: number;
   emailFailed: number;
+  late: number;
   byCategory: Record<CategoryCode, number>;
 }

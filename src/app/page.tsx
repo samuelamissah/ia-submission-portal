@@ -13,6 +13,7 @@ export default async function HomePage() {
   const settings = isServerConfigured() ? await getSettings().catch(() => null) : null;
   const window = settings ? submissionWindow(settings) : null;
   const accepting = window?.accepting ?? false;
+  const late = window?.accepting === true && window.late;
   const maxMb = settings?.maxUploadMb ?? 25;
 
   return (
@@ -36,7 +37,7 @@ export default async function HomePage() {
                   href="/submit"
                   className="inline-flex h-11 items-center rounded bg-navy-900 px-6 text-[15px] font-semibold text-white hover:bg-navy-800"
                 >
-                  Submit your IA
+                  {late ? "Submit late" : "Submit your IA"}
                 </Link>
               ) : (
                 <span className="inline-flex h-11 items-center rounded bg-ink-300 px-6 text-[15px] font-semibold text-ink-700">
@@ -59,6 +60,19 @@ export default async function HomePage() {
             <div className="space-y-1 px-4 py-4">
               {!window ? (
                 <p className="text-ink-700">The portal is being set up. Please check back later.</p>
+              ) : late ? (
+                <>
+                  <p className="flex items-center gap-2 font-semibold text-amber-800">
+                    <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden /> Deadline passed
+                  </p>
+                  <p className="pt-2 text-[13px] text-ink-500">Deadline was</p>
+                  <p className="text-lg font-bold text-ink-900">{formatDeadline(window.deadline)}</p>
+                  <p className="pt-2 text-sm text-ink-700">
+                    Late submissions are accepted
+                    {window.lateDeadline ? ` until ${formatDeadline(window.lateDeadline)}` : ""}. They
+                    are marked as <strong>late</strong>.
+                  </p>
+                </>
               ) : accepting ? (
                 <>
                   <p className="flex items-center gap-2 font-semibold text-emerald-800">
@@ -82,10 +96,17 @@ export default async function HomePage() {
                     <span className="h-2 w-2 rounded-full bg-red-600" aria-hidden /> Closed
                   </p>
                   <p className="text-sm text-ink-600">
-                    {!window.accepting && window.reason === "deadline"
-                      ? `The deadline was ${formatDeadline(window.deadline)}.`
-                      : "Submissions have been closed by the course administrator."}
+                    {!window.accepting && window.reason === "closed"
+                      ? "Submissions have been closed by the course administrator."
+                      : `The deadline was ${formatDeadline(window.deadline)}.`}
                   </p>
+                  {!window.accepting && window.reason === "late_not_open" && (
+                    <p className="pt-2 text-sm text-ink-700">
+                      Late submissions open <strong>{formatDeadline(window.lateOpensAt)}</strong>
+                      {window.lateDeadline ? ` and close ${formatDeadline(window.lateDeadline)}` : ""}.
+                      They will be marked as late.
+                    </p>
+                  )}
                 </>
               )}
             </div>

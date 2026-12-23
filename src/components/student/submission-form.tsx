@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError, FieldHint, RequiredMark } from "@/components/ui/input";
+import { formatDeadline } from "@/lib/format";
 import { Alert } from "@/components/ui/alert";
 import {
   ALLOWED_EXTENSIONS,
@@ -10,7 +11,11 @@ import {
   STORAGE_BUCKET,
   STUDENT_CATEGORIES,
 } from "@/lib/constants";
-import { submissionFieldsSchema, fieldErrors, studentIdSchema } from "@/lib/validation";
+import {
+  submissionFieldsSchema,
+  fieldErrors,
+  studentIdSchema,
+} from "@/lib/validation";
 import { putWithProgress } from "@/lib/client-upload";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { publicEnv } from "@/lib/env";
@@ -27,11 +32,24 @@ interface SuccessInfo {
   createdAt: string;
   emailStatus: "sent" | "failed";
   replacedReference: string | null;
+  late: boolean;
 }
 
 type Stage = "idle" | "working" | "success";
 
-export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
+export interface LateWindow {
+  deadline: string | null;
+  lateDeadline: string | null;
+}
+
+export function SubmissionForm({
+  maxUploadMb,
+  late = null,
+}: {
+  maxUploadMb: number;
+  /** Set after the deadline, when late submissions are accepted. */
+  late?: LateWindow | null;
+}) {
   const [fullName, setFullName] = useState("");
   const [studentId, setStudentId] = useState("");
   const [email, setEmail] = useState("");
@@ -244,6 +262,7 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
         createdAt: completeData.submission.createdAt,
         emailStatus: completeData.emailStatus,
         replacedReference: completeData.replacedReference ?? null,
+        late: completeData.late === true,
       });
       setStage("success");
     } catch (err) {
@@ -286,6 +305,16 @@ export function SubmissionForm({ maxUploadMb }: { maxUploadMb: number }) {
       <p className="text-[13px] text-ink-600">
         All fields are required <RequiredMark />
       </p>
+      {late && (
+        <Alert variant="warning" title="This is a late submission">
+          The deadline was <strong>{formatDeadline(late.deadline)}</strong>. You can still submit,
+          but your submission will be <strong>marked as late</strong> and staff will see the time you
+          submitted.
+          {late.lateDeadline && (
+            <> Late submissions close at {formatDeadline(late.lateDeadline)}.</>
+          )}
+        </Alert>
+      )}
       {generalError && (
         <Alert variant="error" title="Your submission was not completed">
           {generalError}
@@ -592,6 +621,12 @@ function SuccessScreen({ info, onReset }: { info: SuccessInfo; onReset: () => vo
         <DetailRow label="Document" value={info.originalFilename} />
         <DetailRow label="Received" value={new Date(info.createdAt).toUTCString()} />
       </dl>
+
+      {info.late && (
+        <Alert variant="warning" className="mt-6">
+          This submission was received <strong>after the deadline</strong> and is marked as late.
+        </Alert>
+      )}
 
       {info.replacedReference && (
         <Alert variant="info" className="mt-6">

@@ -3,6 +3,7 @@ import { PassThrough, Readable } from "node:stream";
 import { createSupabaseAdminClient } from "./supabase/admin";
 import { CATEGORY_BY_CODE, STORAGE_BUCKET } from "./constants";
 import { slugifyName, getExtension } from "./utils";
+import { formatLateBy } from "./format";
 import type { Submission } from "./types";
 
 const ROOT = "IA_Submissions";
@@ -15,7 +16,10 @@ export function zipEntryName(submission: Submission): string {
   const ext = getExtension(submission.original_filename) || "pdf";
   const who = slugifyName(submission.student_name);
   const filename = `${submission.reference}_${who}.${ext}`;
-  return `${ROOT}/${course}/${categorySlug}/${filename}`;
+  // Late submissions go in their own folder so they are never mixed up.
+  return submission.is_late
+    ? `${ROOT}/${course}/${categorySlug}/Late/${filename}`
+    : `${ROOT}/${course}/${categorySlug}/${filename}`;
 }
 
 export function manifestCsv(rows: Submission[]): string {
@@ -29,6 +33,9 @@ export function manifestCsv(rows: Submission[]): string {
     "Original Filename",
     "Submitted At (UTC)",
     "Email Status",
+    "Late",
+    "Late By",
+    "Deadline (UTC)",
   ];
   const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const lines = rows.map((s) =>
@@ -42,6 +49,9 @@ export function manifestCsv(rows: Submission[]): string {
       s.original_filename,
       s.created_at,
       s.email_status,
+      s.is_late ? "Yes" : "No",
+      s.is_late ? formatLateBy(s.created_at, s.deadline_at) : "",
+      s.is_late ? (s.deadline_at ?? "") : "",
     ]
       .map((v) => escape(String(v)))
       .join(","),

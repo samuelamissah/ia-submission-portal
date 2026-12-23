@@ -65,6 +65,8 @@ export interface InitUploadInput {
   replacePrevious?: boolean;
   /** Reference of the earlier submission — proof the replacer owns it. */
   previousReference?: string;
+  /** Set when submitting in the late window. */
+  late?: { deadline: string | null };
 }
 
 export interface InitUploadResult {
@@ -131,6 +133,9 @@ export async function initUpload(input: InitUploadInput): Promise<InitUploadResu
     mimeType: meta.mimeType!,
     extension: meta.extension!,
     replacePrevious,
+    ...(input.late
+      ? { late: true, deadlineAt: input.late.deadline }
+      : {}),
   });
 
   return {
@@ -158,8 +163,11 @@ export interface FinalizeResult {
 export async function finalizeUpload(input: {
   token: string;
   maxUploadBytes: number;
-  /** ISO deadline; uploads started at or after it are refused. */
+  /** ISO deadline; uploads started at or after it are refused unless marked late. */
   deadline?: string | null;
+  /** Late window; uploads started outside it are refused. */
+  lateOpensAt?: string | null;
+  lateDeadline?: string | null;
   ip: string;
   userAgent: string;
 }): Promise<FinalizeResult> {
@@ -182,13 +190,16 @@ export async function finalizeUpload(input: {
     };
   }
 
-  // Uploads that began before the deadline may finish after it; later ones may not.
-  if (input.deadline) {
-    const started = (payload.iat ?? payload.exp - 1800) * 1000;
-    if (started >= new Date(input.deadline).getTime()) {
-      await removeObject(payload.storagePath);
-      throw new SubmissionError("CLOSED", "The submission deadline has passed.");
-    }
+  // Uploads that began before the deadline may finish after it. Later ones are
+  // accepted only if they were authorised as late, before any late cut-off.
+  const started = (payload.iat ?? payload.exp - 1800) * 1000;
+  const pastDeadline = input.deadline ? started >= new Date(input.deadline).getTime() : false;
+  const pastLateCutoff =
+    (input.lateDeadline ? started >= new Date(input.lateDeadline).getTime() : false) ||
+    (input.lateOpensAt ? started < new Date(input.lateOpensAt).getTime() : false);
+  if ((pastDeadline && !payload.late) || (payload.late && pastLateCutoff)) {
+    await removeObject(payload.storagePath);
+    throw new SubmissionError("CLOSED", "The submission deadline has passed.");
   }
 
   // Verify the object actually exists, its size and its magic bytes.
@@ -204,7 +215,7 @@ export async function finalizeUpload(input: {
 
   let created: Submission;
   try {
-    const { data, error } = await supabase.rpc("create_submission", {
+    const baseArgs = {
       p_category_code: payload.categoryCode,
       p_course: payload.course,
       p_student_cat: payload.studentCategory,
@@ -219,7 +230,17 @@ export async function finalizeUpload(input: {
       p_ip_address: input.ip,
       p_user_agent: input.userAgent,
       p_replace: payload.replacePrevious === true,
+    };
+    let { data, error } = await supabase.rpc("create_submission", {
+      ...baseArgs,
+      p_is_late: payload.late === true,
+      p_deadline_at: payload.late ? (payload.deadlineAt ?? input.deadline ?? null) : null,
     });
+    // Database not yet updated with migration 0007: on-time submissions can still
+    // use the previous function. Late ones cannot be recorded without it.
+    if (error && !payload.late && /create_submission/.test(error.message) && error.code === "PGRST202") {
+      ({ data, error } = await supabase.rpc("create_submission", baseArgs));
+    }
 
     if (error) {
       const msg = `${error.message} ${error.details ?? ""}`;

@@ -15,6 +15,7 @@ export interface DeliveryOutcome {
 function toEmailData(submission: Submission, replacesReference?: string): ConfirmationEmailData {
   return {
     replacesReference,
+    late: submission.is_late === true,
     fullName: submission.student_name,
     studentId: submission.student_id,
     course: submission.course,

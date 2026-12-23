@@ -10,13 +10,16 @@ const base: AppSettings = {
   maxUploadMb: 25,
   confirmationEmailNote: "",
   submissionDeadline: null,
+  lateSubmissionsOpen: false,
+  lateOpensAt: null,
+  lateDeadline: null,
 };
 
 describe("submissionWindow", () => {
   const deadline = "2026-12-19T17:00:00.000Z";
 
   it("is open with no deadline", () => {
-    expect(submissionWindow(base)).toEqual({ accepting: true, deadline: null });
+    expect(submissionWindow(base)).toEqual({ accepting: true, late: false, deadline: null, lateOpensAt: null, lateDeadline: null });
   });
 
   it("is open before the deadline", () => {
@@ -26,7 +29,7 @@ describe("submissionWindow", () => {
 
   it("closes exactly at the deadline", () => {
     const w = submissionWindow({ ...base, submissionDeadline: deadline }, new Date(deadline));
-    expect(w).toEqual({ accepting: false, reason: "deadline", deadline });
+    expect(w).toEqual({ accepting: false, reason: "deadline", deadline, lateOpensAt: null, lateDeadline: null });
   });
 
   it("reports a manual close even before the deadline", () => {

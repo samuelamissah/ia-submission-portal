@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { CATEGORY_BY_CODE } from "./constants";
 import type { Submission } from "./types";
+import { formatLateBy } from "./format";
 
 /** Build a formatted Excel workbook of submission records. */
 export async function buildSubmissionsWorkbook(
@@ -26,6 +27,8 @@ export async function buildSubmissionsWorkbook(
     { header: "Document", key: "original_filename", width: 32 },
     { header: "Size (KB)", key: "size_kb", width: 12 },
     { header: "Email Status", key: "email_status", width: 14 },
+    { header: "Late", key: "late", width: 8 },
+    { header: "Late By", key: "late_by", width: 14 },
   ];
 
   const header = sheet.getRow(1);
@@ -36,7 +39,7 @@ export async function buildSubmissionsWorkbook(
 
   for (const s of submissions) {
     const cat = CATEGORY_BY_CODE[s.category_code];
-    sheet.addRow({
+    const row = sheet.addRow({
       reference: s.reference,
       student_name: s.student_name,
       student_id: s.student_id,
@@ -48,10 +51,13 @@ export async function buildSubmissionsWorkbook(
       original_filename: s.original_filename,
       size_kb: Math.round(s.file_size / 1024),
       email_status: s.email_status,
+      late: s.is_late ? "Yes" : "No",
+      late_by: s.is_late ? formatLateBy(s.created_at, s.deadline_at) : "",
     });
+    if (s.is_late) row.getCell("late").font = { bold: true, color: { argb: "FFB91C1C" } };
   }
 
-  sheet.autoFilter = { from: "A1", to: `K${Math.max(1, submissions.length + 1)}` };
+  sheet.autoFilter = { from: "A1", to: `M${Math.max(1, submissions.length + 1)}` };
 
   const arrayBuffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(arrayBuffer);

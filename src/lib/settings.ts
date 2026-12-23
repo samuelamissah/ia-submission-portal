@@ -7,6 +7,12 @@ export interface AppSettings {
   confirmationEmailNote: string;
   /** ISO timestamp after which new submissions are refused; null = no deadline. */
   submissionDeadline: string | null;
+  /** After the deadline, accept submissions marked as late. */
+  lateSubmissionsOpen: boolean;
+  /** When late submissions open; null = straight after the deadline. */
+  lateOpensAt: string | null;
+  /** When late submissions close; null = until staff turn them off. */
+  lateDeadline: string | null;
 }
 
 const DEFAULTS: AppSettings = {
@@ -14,6 +20,9 @@ const DEFAULTS: AppSettings = {
   maxUploadMb: DEFAULT_MAX_UPLOAD_MB,
   confirmationEmailNote: "",
   submissionDeadline: null,
+  lateSubmissionsOpen: false,
+  lateOpensAt: null,
+  lateDeadline: null,
 };
 
 /** Read application settings (service role — safe to call from the server). */
@@ -31,6 +40,9 @@ export async function getSettings(): Promise<AppSettings> {
     maxUploadMb: toNumber(map.get(SETTING_KEYS.maxUploadMb), DEFAULTS.maxUploadMb),
     confirmationEmailNote: toString(map.get(SETTING_KEYS.confirmationEmailNote), ""),
     submissionDeadline: toIsoOrNull(map.get(SETTING_KEYS.submissionDeadline)),
+    lateSubmissionsOpen: toBool(map.get(SETTING_KEYS.lateSubmissionsOpen), false),
+    lateOpensAt: toIsoOrNull(map.get(SETTING_KEYS.lateOpensAt)),
+    lateDeadline: toIsoOrNull(map.get(SETTING_KEYS.lateDeadline)),
   };
 }
 
@@ -51,6 +63,12 @@ export async function updateSettings(patch: Partial<AppSettings>): Promise<AppSe
 
   if (patch.submissionDeadline !== undefined)
     rows.push({ key: SETTING_KEYS.submissionDeadline, value: patch.submissionDeadline ?? "" });
+  if (patch.lateSubmissionsOpen !== undefined)
+    rows.push({ key: SETTING_KEYS.lateSubmissionsOpen, value: patch.lateSubmissionsOpen });
+  if (patch.lateOpensAt !== undefined)
+    rows.push({ key: SETTING_KEYS.lateOpensAt, value: patch.lateOpensAt ?? "" });
+  if (patch.lateDeadline !== undefined)
+    rows.push({ key: SETTING_KEYS.lateDeadline, value: patch.lateDeadline ?? "" });
 
   if (rows.length > 0) {
     const { error } = await supabase
@@ -66,20 +84,53 @@ export async function updateSettings(patch: Partial<AppSettings>): Promise<AppSe
 }
 
 export type SubmissionWindow =
-  | { accepting: true; deadline: string | null }
-  | { accepting: false; reason: "closed" | "deadline"; deadline: string | null };
+  | {
+      accepting: true;
+      /** True once the deadline has passed and late submissions are open. */
+      late: boolean;
+      deadline: string | null;
+      lateOpensAt: string | null;
+      lateDeadline: string | null;
+    }
+  | {
+      accepting: false;
+      /**
+       * closed         staff switched submissions off
+       * deadline       deadline passed, late submissions not allowed
+       * late_not_open  deadline passed, late submissions open later (lateOpensAt)
+       * late_deadline  the late window has closed
+       */
+      reason: "closed" | "deadline" | "late_not_open" | "late_deadline";
+      deadline: string | null;
+      lateOpensAt: string | null;
+      lateDeadline: string | null;
+    };
 
 /**
- * Whether new submissions are accepted right now: the manual switch must be on
- * and the deadline (if any) must not have passed.
+ * Whether submissions are accepted right now, and whether they count as late.
+ * Everything runs on the clock, so the portal opens and closes by itself:
+ *   before the deadline                    on time
+ *   deadline → late opens                  closed (if a late open time is set)
+ *   late opens → late closes               late
+ *   after late closes                      closed
+ * Late times only apply when "Accept late submissions" is on, and the manual
+ * switch closes everything.
  */
 export function submissionWindow(settings: AppSettings, now = new Date()): SubmissionWindow {
   const deadline = settings.submissionDeadline;
-  if (!settings.submissionsOpen) return { accepting: false, reason: "closed", deadline };
-  if (deadline && now.getTime() >= new Date(deadline).getTime()) {
-    return { accepting: false, reason: "deadline", deadline };
-  }
-  return { accepting: true, deadline };
+  const lateOn = settings.lateSubmissionsOpen;
+  const lateOpensAt = lateOn ? settings.lateOpensAt : null;
+  const lateDeadline = lateOn ? settings.lateDeadline : null;
+  const times = { deadline, lateOpensAt, lateDeadline };
+  const t = now.getTime();
+  const reached = (iso: string | null) => iso !== null && t >= new Date(iso).getTime();
+
+  if (!settings.submissionsOpen) return { accepting: false, reason: "closed", ...times };
+  if (!deadline || !reached(deadline)) return { accepting: true, late: false, ...times };
+  if (!lateOn) return { accepting: false, reason: "deadline", ...times };
+  if (reached(lateDeadline)) return { accepting: false, reason: "late_deadline", ...times };
+  if (lateOpensAt && !reached(lateOpensAt)) return { accepting: false, reason: "late_not_open", ...times };
+  return { accepting: true, late: true, ...times };
 }
 
 function toIsoOrNull(value: unknown): string | null {

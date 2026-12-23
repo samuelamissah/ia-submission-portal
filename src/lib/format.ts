@@ -56,3 +56,18 @@ export function toDateInputValue(value: string | Date): string {
   if (Number.isNaN(date.getTime())) return "";
   return date.toISOString().slice(0, 10);
 }
+
+/** How late a submission was, e.g. "45 min", "3 h 10 min", "2 days 4 h". */
+export function formatLateBy(
+  submittedAt: string | Date,
+  deadline: string | Date | null | undefined,
+): string {
+  if (!deadline) return "";
+  const mins = Math.max(0, Math.floor((new Date(submittedAt).getTime() - new Date(deadline).getTime()) / 60000));
+  if (mins < 60) return `${Math.max(1, mins)} min`;
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  const rest = mins % 60;
+  if (days > 0) return `${days} day${days === 1 ? "" : "s"}${hours ? ` ${hours} h` : ""}`;
+  return `${hours} h${rest ? ` ${rest} min` : ""}`;
+}

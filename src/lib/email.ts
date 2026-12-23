@@ -12,6 +12,8 @@ export interface ConfirmationEmailData {
   categoryLabel: string;
   /** Reference of the earlier submission this one replaces, if any. */
   replacesReference?: string;
+  /** Received after the deadline. */
+  late?: boolean;
 }
 
 let transporter: Transporter | null = null;
@@ -120,6 +122,11 @@ export function renderConfirmationEmail(data: ConfirmationEmailData): {
                   Please keep your reference number: <strong>${esc(data.reference)}</strong>.
                 </p>
                 ${
+                  data.late
+                    ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;"><strong>This submission was received after the deadline and is marked as late.</strong></p>`
+                    : ""
+                }
+                ${
                   data.replacesReference
                     ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;">This replaces your earlier submission <strong>${esc(
                         data.replacesReference,
@@ -150,6 +157,7 @@ export function renderConfirmationEmail(data: ConfirmationEmailData): {
     ``,
     `Your Interim Assessment (IA) for ${data.course} has been received.`,
     `Please keep your reference number: ${data.reference}`,
+    ...(data.late ? [``, `This submission was received after the deadline and is marked as late.`] : []),
     ...(data.replacesReference
       ? [``, `This replaces your earlier submission ${data.replacesReference}, which will no longer be marked.`]
       : []),

@@ -7,7 +7,7 @@ import { getReplacementLinks, getSubmission, getSubmissionEmailLogs } from "@/li
 import { Alert } from "@/components/ui/alert";
 import { CATEGORY_BY_CODE } from "@/lib/constants";
 import { formatBytes, getExtension } from "@/lib/utils";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatLateBy } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +62,21 @@ export default async function SubmissionDetailPage({
           </a>
         </div>
       </div>
+
+      {submission.is_late && (
+        <Alert variant="error" title="Late submission" className="mb-5">
+          <p>
+            Submitted {formatDateTime(submission.created_at)} (GMT)
+            {submission.deadline_at && (
+              <>
+                , <strong>{formatLateBy(submission.created_at, submission.deadline_at)}</strong> after
+                the deadline of {formatDateTime(submission.deadline_at)}
+              </>
+            )}
+            .
+          </p>
+        </Alert>
+      )}
 
       {submission.status === "replaced" && (
         <Alert variant="warning" title="Replaced by the student" className="mb-5">

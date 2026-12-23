@@ -31,6 +31,7 @@ export default async function CategorySubmissionsPage({
   const dateTo = first(sp.to);
   const page = Math.max(1, Number(first(sp.page) ?? 1) || 1);
   const showReplaced = first(sp.replaced) === "1";
+  const lateOnly = first(sp.late) === "1";
 
   const { rows, count, totalPages } = await listSubmissions({
     categoryCode: category.code,
@@ -38,6 +39,7 @@ export default async function CategorySubmissionsPage({
     dateFrom,
     dateTo,
     includeReplaced: showReplaced,
+    lateOnly,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -104,13 +106,34 @@ export default async function CategorySubmissionsPage({
         )}
       </p>
 
+      <p className="-mt-1 mb-3 text-[13px] text-ink-600">
+        {lateOnly ? (
+          <>
+            <strong className="text-red-800">Showing late submissions only.</strong>{" "}
+            <a
+              href={`${basePath}?${new URLSearchParams({ ...filters, ...(showReplaced ? { replaced: "1" } : {}) })}`}
+              className="font-semibold text-navy-900 underline-offset-2 hover:underline"
+            >
+              Show all
+            </a>
+          </>
+        ) : (
+          <a
+            href={`${basePath}?${new URLSearchParams({ ...filters, ...(showReplaced ? { replaced: "1" } : {}), late: "1" })}`}
+            className="font-semibold text-navy-900 underline-offset-2 hover:underline"
+          >
+            Show late submissions only
+          </a>
+        )}
+      </p>
+
       <SubmissionsTable rows={rows} />
 
       <Pagination
         basePath={basePath}
         page={page}
         totalPages={totalPages}
-        params={{ q: query, from: dateFrom, to: dateTo, replaced: showReplaced ? "1" : undefined }}
+        params={{ q: query, from: dateFrom, to: dateTo, replaced: showReplaced ? "1" : undefined, late: lateOnly ? "1" : undefined }}
       />
 
       {filtered && (

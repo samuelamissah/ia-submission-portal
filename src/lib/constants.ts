@@ -147,6 +147,9 @@ export const SETTING_KEYS = {
   maxUploadMb: "max_upload_mb",
   confirmationEmailNote: "confirmation_email_note",
   submissionDeadline: "submission_deadline",
+  lateSubmissionsOpen: "late_submissions_open",
+  lateOpensAt: "late_opens_at",
+  lateDeadline: "late_deadline",
 } as const;
 
 export const PAGE_SIZE = 15;

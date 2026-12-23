@@ -22,10 +22,11 @@ export default async function SettingsPage() {
         <CardContent>
           <SettingsForm
             settings={settings}
-            deadlinePassed={(() => {
-              const w = submissionWindow(settings);
-              return !w.accepting && w.reason === "deadline";
-            })()}
+            deadlinePassed={
+              !!settings.submissionDeadline &&
+              new Date(settings.submissionDeadline).getTime() <= Date.now()
+            }
+            window={submissionWindow(settings)}
           />
         </CardContent>
       </Card>

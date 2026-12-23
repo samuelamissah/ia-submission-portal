@@ -57,12 +57,19 @@ export async function POST(request: NextRequest) {
           error:
             window.reason === "deadline"
               ? `The submission deadline (${formatDeadline(window.deadline)}) has passed. Submissions are no longer accepted.`
-              : "Submissions are currently closed. Please contact your course administrator.",
+              : window.reason === "late_deadline"
+                ? `Late submissions closed at ${formatDeadline(window.lateDeadline)}.`
+                : window.reason === "late_not_open"
+                  ? `The deadline has passed. Late submissions open at ${formatDeadline(window.lateOpensAt)}.`
+                : "Submissions are currently closed. Please contact your course administrator.",
           code: "CLOSED",
         },
         { status: 403 },
       );
     }
+
+    // After the deadline, inside the late window: accepted but marked late.
+    const late = window.late ? { deadline: window.deadline } : undefined;
 
     const result = await initUpload({
       fields: parsed.data,
@@ -72,6 +79,7 @@ export async function POST(request: NextRequest) {
       maxUploadBytes: settings.maxUploadMb * 1024 * 1024,
       replacePrevious: body.replacePrevious === true,
       previousReference: typeof body.previousReference === "string" ? body.previousReference : "",
+      late,
     });
 
     return NextResponse.json({

@@ -22,6 +22,9 @@ export interface UploadTokenPayload {
   extension: string;
   /** Student ticked "replace my earlier submission". */
   replacePrevious?: boolean;
+  /** Submitted in the late window, and the deadline that was missed. */
+  late?: boolean;
+  deadlineAt?: string | null;
   iat?: number; // unix seconds, issue time
   exp: number; // unix seconds
 }
